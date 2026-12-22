@@ -1,5 +1,5 @@
 // Bake the sculpted forms into the five texture projections before reduction.
-// Run node src/ceramics-map.mjs [folder containing full2/8/14.jpg].
+// Run node src/ceramics-map.mjs [folder containing the full*.jpg originals].
 import fs from 'node:fs'
 import jpeg from 'jpeg-js'
 import * as T from 'three'
@@ -19,12 +19,21 @@ const plates=[
  ['lead',14,3479,487,43,65], ['leadLow',14,3686,1428,41,69],
  ['animal1',14,3402,533,38,41], ['animal2',14,3347,549,29,36],
  ['animal3',14,3274,564,41,40], ['animal4',14,3221,579,31,37],
- ['broken',8,5123,1712,42,25], ['mask',2,3473,530,70,64],
+ ['broken',8,992,270,47,39,true], ['mask',2,3473,530,70,64],
  ['dragon',14,3346,1420,112,92], ['dragon',8,4658,169,168,145],
- ['lead',8,5226,96,65,107], ['animal1',8,5106,167,62,70],
- ['animal2',8,5020,191,48,65], ['animal3',8,4908,211,64,68],
+ ['leadLow',8,588,121,65,98,true], ['animal1',8,711,179,68,67,true],
+ ['animal2',8,806,198,49,68,true], ['animal3',8,897,222,57,64,true],
  ['animal1',14,3596,1455,52,51], ['dragon',8,4913,1611,161,135]
 ]
+// Second exposure for the southeast figures, mirrored southwest profiles
+// and a low view of the corner beam. Register these to the same local box.
+const alternate=new Map([
+ [0,[10,3531,604,45,57]], [2,[10,3462,634,34,40]], [3,[10,3409,641,28,37]],
+ [4,[10,3340,643,40,41]], [5,[10,3286,649,31,34]], [9,[10,3194,600,92,85]],
+ [10,[14,547,488,46,59,true]], [11,[14,628,525,44,42,true]],
+ [12,[14,689,537,30,41,true]], [13,[14,748,555,35,42,true]],
+ [7,[15,3317,303,86,92]]
+])
 function read(id,w,h){
  const file=['full'+id,'original'+id,id].map(k=>folder+'/'+k+'.jpg').find(f=>fs.existsSync(f))
  if(!file)throw Error('Missing source photograph full'+id)
@@ -55,13 +64,13 @@ function dilate(inside,w,h){
  }
  return src
 }
-function photograph(sample,n){
- const [,id,x,y,w,h]=plates[n],luma=new Float32Array(w*h),warm=new Float32Array(w*h)
+function photograph(sample,n,[id,x,y,w,h,reverse]){
+ const luma=new Float32Array(w*h),warm=new Float32Array(w*h)
  let avg=0,total=0
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const rgb=sample(x+i,y+j),[r,,b]=rgb,l=mean(rgb),u=i/w,v=j/h
+  const rgb=sample(x+(reverse?w-1-i:i),y+j),[r,,b]=rgb,l=mean(rgb),u=i/w,v=j/h
   if(id===8?l>205:b-r>30||l>(n===8&&v<.5?255:221))continue
-  if(l<18||n===7&&(v<.45-.30*u||v>1.19-.59*u))continue
+  if(l<18||id===2&&(v<.45-.30*u||v>1.19-.59*u))continue
   luma[j*w+i]=l;warm[j*w+i]=clamp(r-b,-16,23)
   avg+=l;total++
  }
@@ -90,11 +99,12 @@ function grainSource(photo){
  const reflect=(q,t)=>Math.abs(Math.abs(q)%(2*t)-t)
  return (x,y)=>grid(a,w,h,reflect(x,w-1),reflect(y,h-1))
 }
-const refs=[]
+const refs=[],other=[]
 let grain
-for(const [id,w,h] of [[14,4032,3024],[8,5870,3602],[2,4000,3000]]){
+for(const [id,w,h] of [[14,4032,3024],[8,5870,3602],[2,4000,3000],[10,4288,2848],[15,4000,3000]]){
  const sample=read(id,w,h)
- for(let i=0;i<plates.length;i++)if(plates[i][1]===id)refs[i]=photograph(sample,i)
+ for(let i=0;i<plates.length;i++)if(plates[i][1]===id)refs[i]=photograph(sample,i,plates[i].slice(1))
+ for(const [n,box] of alternate)if(box[0]===id)other[n]=photograph(sample,n,box)
  if(id===14)grain=grainSource(sample)
 }
 
@@ -139,15 +149,19 @@ function raster(geo,k,w,h){
 }
 function bake(n,k,geo){
  const [left,top,w,h]=charts[k],{depth,near,relief}=raster(geo,k,w,h)
- const [kind]=plates[n],front=n===1,drake=kind==='dragon',head=kind==='mask'
- const base=drake?92:head?119:kind.startsWith('lead')?108:89
+ const [kind]=plates[n],front=kind.startsWith('lead'),drake=kind==='dragon',head=kind==='mask'
+ const base=drake?81:head?109:front?82:74
  const images=refs[n]
  const data=new Uint8ClampedArray(w*h*3)
  for(let i=0;i<w*h;i++){
   if(near[i]!==i)continue
   const u=(i%w-padding)/(w-2*padding-1),v=(Math.floor(i/w)-padding)/(h-2*padding-1)
   const [x,y,z]=unproject(k,u,v,depth[i])
-  const [l,c]=images(front?x:z,1-y)
+  const axis=front?x:z
+  const [a1,c1]=images(axis,1-y)
+  const [a2,c2]=other[n]?.(axis,1-y)??[a1,c1]
+  const mix=k===(front?1:0)?.30:.62
+  const l=a1+mix*(a2-a1),c=c1+mix*(c2-c1)
   const a=(z+.46*x)*201+n*19,b=(y+.53*x)*184-n*9
   const r=grain(.093*a,.073*b),s=grain(.125*b,.088*a)
   const pore=grain(2*a+.21*b+r,b*2.14-s)+.64*grain(a-.48*b,1.2*b+2.4*a+r)
@@ -155,15 +169,15 @@ function bake(n,k,geo){
   const worn=grain(a*.109,b*.152)+stain*.51+pore*.23
   const [detail,chalk]=decorate(kind,n,x,y,z,worn)
   const highlights=clamp((worn-1.24)*.78)*clamp((y+.15)*1.8)
-  const warmth=clamp(c+stain*3+pore*1.2+(head?6:1),-9,14)
+  const warmth=clamp(c+stain*1.8+pore*.85-(head?1:7),-13,9)
   const edge=relief(i)
-  const value=base+(k===(front?1:0)?.64:.45)*l+edge+detail+12*pore+9*stain+48*highlights
-  const shade=value*(1-chalk)+chalk*(211+edge*.63+12*pore+15*stain+detail*.48)
+  const value=base+(k===(front?1:0)?.96:.68)*l+edge+detail+6*pore+6*stain+29*highlights
+  const shade=value*(1-chalk)+chalk*(199+edge*.63+7*pore+11*stain+detail*.58)
   const at=i*3
   const red=kind==='broken'?32:0
   data[at]=shade+warmth+red
   data[at+1]=shade+2
-  data[at+2]=shade-warmth*.75+(drake?5:1)-red*.5
+  data[at+2]=shade-warmth*.75+(head?4:10)-red*.5
  }
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const a=near[j*w+i]*3,b=4*(((n>>2)*tile+top+j)*width+(n%4)*tile+left+i)

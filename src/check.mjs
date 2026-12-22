@@ -4,12 +4,12 @@ import {gunzipSync} from 'node:zlib'
 import validator from 'gltf-validator'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {charts,tile} from './ceramics-layout.mjs'
-import {jointRect,atlasSize} from './joint-uv.mjs'
+import {jointRects,atlasSize} from './joint-uv.mjs'
 
 const ext='EXT_meshopt_compression'
 const details={wood:['column','joint'],statue:['statue'],boards:['guanyin','juzu','pumen'],ornaments:['ceramics','hip']}
 const layers={
- guanyin:['upper'],juzu:['hall'],pumen:['hall'],ceramics:['roof','skirt'],hip:['roof','skirt'],wadang:['roof','skirt'],
+ crest:['roof'],tile:['roof','skirt'],guanyin:['upper'],juzu:['hall'],pumen:['hall'],ceramics:['roof','skirt'],hip:['roof','skirt'],wadang:['roof','skirt'],
  column:['hall','mezzanine','upper'],joint:['hall','mezzanine','upper']
 }
 const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\r?\n/).slice(1).map(row=>{
@@ -17,7 +17,7 @@ const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\
  return {title,author,license,licenseURL,url}
 })
 
-const joinery=Array.from({length:17},(_,i)=>jointRect(i))
+const joinery=jointRects
 function rectAt(list,x,y){
  const index=list.findIndex(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h)
  assert(index>=0,'UV outside the material atlas')
@@ -91,6 +91,15 @@ async function read(file){
 }
 
 const source=await read('独乐寺观音阁.glb')
+// Check heights in the exported coordinate system, after course calibration.
+// Include the four rake riders in the ceramic budget.
+const count=key=>source.gl.accessors[source.primitives.get(key).indices].count/3
+const beasts=count('roof/ceramics')+count('skirt/ceramics')
+assert(beasts<60000,'Ceramic figures exceed budget')
+const crest=source.gl.accessors[source.primitives.get('roof/crest').attributes.POSITION]
+assert(Math.abs(crest.max[1]-22.95)<.12,'Finial height outside elevation tolerance')
+assert(Math.abs(crest.max[0]+crest.min[0])<.01,'Unbalanced ridge ends')
+console.log(beasts,'ceramic triangles, finials at',crest.max[1].toFixed(3),'m')
 for(const [name,storeys] of Object.entries(layers)){
  for(const layer of storeys)assert(source.primitives.has(layer+'/'+name),'Missing '+name+' on '+layer)
  assert(source.images.get(name).pixels.equals(fs.readFileSync('assets/field/'+name+'.jpg')),name+' field image mismatch')

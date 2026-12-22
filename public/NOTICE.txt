@@ -7,12 +7,14 @@ https://www.sohu.com/a/776603808_356430
 下匾「具足圓成」 《天津蓟州城一日游之独乐寺》，今日头条
 https://www.toutiao.com/article/7209775390179607040
 八枚上檐瓦当经配准和调色后合成三种当面。
-ceramics.jpg 取自 Patrick20242023、ScareCriterion12 和 EditQ 的南面照片，hip.jpg 取自 ScareCriterion12 的南面照片，均按 CC BY-SA 4.0 发布。
+ceramics.jpg 取自 Patrick20242023、ScareCriterion12、EditQ 和 Hat600 的南面及斜侧照片。Hat600 的原作按 CC BY-SA 3.0 授权，组合改编后的贴图按 CC BY-SA 4.0 发布。
+hip.jpg 取自 ScareCriterion12 的照片。crest.jpg 取自 ScareCriterion12 与 Patrick20242023 的南面照片。tile.jpg 取自 Xin 与 Patrick20242023 的照片。三张改编贴图均按 CC BY-SA 4.0 发布。
+鸱吻与脊心按实拍轮廓分区投影，正脊花板经透视及亮度校正。瓦垄提取八条纹理并补入搭接缝。正脊背面与遮挡处按可见一面推拟。
 角兽以实拍侧影取色，按侧、前、后、顶、底分区。陶面纹理结合模型起伏、磨损和补绘纹样，背腹与遮挡处为推拟。垂脊灰缝和花饰按照片取样重建。
 column.jpg 取自 Patrick20242023 和 ScareCriterion12 的两张南面原照，按 CC BY-SA 4.0 发布。
 柱身取四条旧漆样本，减弱受光差异，错位拼接并补入程序木纹与细裂。剥蚀位置为展示性推拟。
-joint.jpg 取自 Patrick20242023 的上檐匾额近照，按 CC BY 4.0 发布。
-斗栱、卷头和枋面从 16 处校正取样，调整明暗与底色。端面、侧面和底面分区映射，木理、卷纹与残彩线条局部补绘。同类构件复用取样。
+joint.jpg 取自 Patrick20242023 的上檐近照、ScareCriterion12 的下檐照片和 EditQ 的内槽照片。组合改编后的贴图按 CC BY-SA 4.0 发布。
+斗栱、卷头和枋面分成 25 个贴图区，端面、侧面和底面分别映射。调整透视和明暗，以内匾下梁面、门楣旧漆提取木理和剥蚀细节。同类构件复用取样。
 
 形制与纹样参照以下测绘与近照。仅用于辨识形态、配色与表面细节，未收录这些图像。
 梁思成《蓟县独乐寺观音阁山门考》，《中国营造学社汇刊》1932 年第 3 卷第 2 期，图 28、43、53
@@ -23,12 +25,18 @@ https://www.meipian.cn/5nkecktd
 https://www.douyin.com/video/7672708415827774131
 https://www.douyin.com/video/7607286851305478373
 https://www.douyin.com/video/7683387824980962122
+东西两端上檐走兽与卷尾、下檐垂兽与甲士
+https://www.douyin.com/note/7659294072813262565
+https://www.meipian.cn/52df4f12
+正脊分格、垂脊和山花航拍，西正吻近照
+https://www.toutiao.com/w/1778294767154247/
+https://weibo.com/ttarticle/p/show?id=2309404685691832369411
 独乐寺 · 上下檐铺作残彩
 https://elkeid-me.github.io/posts/du-le-si
 
 实景及改编贴图分别按所列许可发布。GLB 的 images[].extras.sources 内也保存了改编贴图来源。
 
-Avalokitesvara Pavilion 2.jpg — EditQ · 普門香界内匾整板校正、门内实景图版
+Avalokitesvara Pavilion 2.jpg — EditQ · 普門香界内匾整板校正、门内实景图版、内槽斗栱和梁枋木理
 https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion_2.jpg
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 
@@ -36,11 +44,11 @@ Avalokitesvara Pavilion.jpg — EditQ · 南立面对照、上檐套兽表面取
 https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion.jpg
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 
-Guanyin Pavilion of Dule Temple.JPG — Xin · 东南面实景、檐口和匾额俯角校核
+Guanyin Pavilion of Dule Temple.JPG — Xin · 东南面实景、檐口和匾额俯角校核、瓦垄取样
 https://commons.wikimedia.org/wiki/File:Guanyin_Pavilion_of_Dule_Temple.JPG
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 
-独乐寺观音阁2020.jpg — ScareCriterion12 · 南面全景、具足圓成正面与雕框、东南和西南角兽、南面柱身与角柱旧漆（column.jpg）
+独乐寺观音阁2020.jpg — ScareCriterion12 · 南面全景、具足圓成正面与雕框、东南和西南角兽、正脊、下檐斗栱、南面柱身与角柱旧漆（column.jpg）
 https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%A7%82%E9%9F%B3%E9%98%812020.jpg
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 
@@ -48,13 +56,17 @@ CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%A7%82%E9%9F%B3%E9%98%81%E2%80%9C%E8%A7%82%E9%9F%B3%E4%B9%8B%E9%98%81%E2%80%9D%E5%8C%BE.jpg
 CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
 
-独乐寺辽代观音阁正面.jpg — Patrick20242023 · 东南角兽和脊端人物的第二视角及表面取样、南面东侧门柱旧漆（column.jpg）
+独乐寺辽代观音阁正面.jpg — Patrick20242023 · 南面两端兽列、鸱吻和瓦垄取样、南面东侧门柱旧漆（column.jpg）
 https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%BE%BD%E4%BB%A3%E8%A7%82%E9%9F%B3%E9%98%81%E6%AD%A3%E9%9D%A2.jpg
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 
-独乐观音阁.jpg — EditQ · 具足圓成下沿与雕框遮挡处的斜照补片
+独乐观音阁.jpg — EditQ · 具足圓成下沿与雕框遮挡处的斜照补片、东南套兽
 https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E8%A7%82%E9%9F%B3%E9%98%81.jpg
 CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+独乐寺观音阁正面1.JPG — Hat600 · 东南甲士、四只走兽和垂兽的第二视角
+https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%A7%82%E9%9F%B3%E9%98%81%E6%AD%A3%E9%9D%A21.JPG
+CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/
 
 辽代十一面观音.jpg — Patrick20242023 · 阁内主像及空井实景图版
 https://commons.wikimedia.org/wiki/File:%E8%BE%BD%E4%BB%A3%E5%8D%81%E4%B8%80%E9%9D%A2%E8%A7%82%E9%9F%B3.jpg

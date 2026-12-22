@@ -187,7 +187,7 @@ export function figure(type){
     const z=-.214
     upright([[0,0,z,.104,.156],[0,.02,z,.129,.185],[0,.061,z,.127,.161],[0,.12,z,.094,.111]],9,.74)
     carve([[0,.081,-.346,.047,.06],[0,.134,-.283,.106,.114],
-      [0,.171,-.185,.12,.114],[0,.228,-.083,.09,.098],[0,.321,.017,.087,.084],
+      [0,.171,-.185,.12,.114],[0,.228,-.083,.09,.098],[0,.321,.017,.101,.111],
       [0,.393,.093,.098,.102],[0,.415,.122,.097,.102],[0,.448,.146,.078,.078]],11,.85)
     for(let s of [-1,1]){
       // Folded hock, toe and the lower edge of the raised haunch.
@@ -201,15 +201,15 @@ export function figure(type){
       const d=k===1?.041:k===4?.015:.024
       const t=.236+(s===-1?d:-d)
       carve([[s*.063,.48,.147,.029],[s*.067,.44,.153,.059],[s*.079,.389,.159,.062],[s*.083,.344,.169,.05],
-        [s*.079,.261,.17,.038],[s*.073,.135,t-.021,.028],
+        [s*.079,.261,.17,.046],[s*.073,.135,t-.021,.036],
         [s*.068,.082,t-.009,.033],[s*.071,.035,t,.027]],7,.86)
       upright([[s*.068,0,t+.011,.036,.067],[s*.068,.026,t+.017,.046,.067],
         [s*.068,.055,t+.005,.036,.044],[s*.069,.063,t,.023,.023]],7,.88)
     }
     if(k===1){
       // Pierced lozenge of the curled tail on the outer animal.
-      carve([[0,.177,-.19,.047],[.017,.217,-.282,.044],[.028,.202,-.39,.036],
-        [.032,.15,-.455,.034],[.03,.071,-.457,.03],[.02,.035,-.396,.034],
+      carve([[0,.177,-.19,.047],[.017,.274,-.282,.046],[.028,.26,-.405,.039],
+        [.032,.18,-.48,.038],[.03,.071,-.481,.037],[.02,.035,-.406,.037],
         [.012,.047,-.309,.038],[0,.081,-.28,.023]],7,.89)
     }else{
       const high=k===3||k===4
@@ -225,7 +225,7 @@ export function figure(type){
     const cx=[0,.21,.171,.171,.147][k], cz=k===4?.029:k===2?-.027:0
     const heavy=k===1||k===3
     carve([[0,.305,.046,.063,.068],[0,.368,.094,.102,.101],[0,.441,.143,.113,.117],
-      [0,.516,.166,heavy?.094:.083,.096],[0,.572,.163,heavy?.085:.068,.089],[0,.644,cx-.008,.077,.093],
+      [0,.516,.166,heavy?.108:.093,.115],[0,.572,.163,heavy?.099:.08,.101],[0,.644,cx-.008,.092,.11],
       [0,.726,cx,.093,.098],[0,.783,cx+.023,.101,.099]],10,.88)
     if(heavy){
       upright([[0,.493,.16,.106,.107],[0,.503,.163,.11,.111],[0,.523,.163,.109,.107],
@@ -281,6 +281,12 @@ export function figure(type){
   else if(type==='broken')crouching(0)
   else if(/^animal[1-4]$/.test(type))crouching(Number(type.at(-1)))
   else throw new RangeError('Unknown ridge figure '+type)
+  if(type==='lead'){
+    // The arm extends toward the other figures in the 2020 south view.
+    // Reflect the sculpt before the photo projection, preserving winding.
+    for(let j=0;j<pos.length;j+=3)pos[j]=-pos[j]
+    for(let j=0;j<index.length;j+=3)[index[j],index[j+1]]=[index[j+1],index[j]]
+  }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(col,3))

@@ -25,9 +25,15 @@ function dragon(n,x,y,z,wear){
  const face=z>.68&&y>.54
  const back=z<.63&&y<.51
  if(back){
-  const field=clamp((y-.13+.12*cos(9*z))*14)*clamp((.53-y)*14)
-  tone+=field*scales(z*33+1.5*y,27*y+2*sin(7*z))
-  white+=clamp((wear-1.15)*2.8)*field*.78
+  const field=clamp((y-.074+.036*cos(11*z))*17)*clamp((.48-y)*19)
+  const u=z*18+1.62*y,v=y*16+1.22*sin(7*z)
+  const q=(u+.5*(floor(v)&1)+20)%1-.5
+  const rim=v-floor(v)-.31-1.39*q*q
+  const exposed=clamp(.53+.24*wear+.23*cos(19*z+5*y))
+  tone+=field*scales(u,v)
+  white+=band(rim-.135,.131)*field*exposed*(lower?.95:.69)
+  white+=clamp((wear-1.23)*2.6)*field*.44
+  if(z<.23)tone+=line(y-.18-.54*z-.022*cos(37*z),.012)
  }
  if(z>.52&&z<.76&&y>.27&&y<.68){
   // Three rows of curled bosses and the swept cords at the jaw.
@@ -62,6 +68,7 @@ function dragon(n,x,y,z,wear){
  }
  if(lower){
   white=max(white,clamp((.154-z)*23)*clamp((y-.36+wear*.035)*27))
+  white=max(white,clamp((.167-y+.025*wear)*17)*clamp((z-.479)*24))
   white=max(white,disk(z,y,.372+.02*wear,.226,.065,.081)*clamp(1+wear))
  }
  if(y<.25)tone-=5
@@ -135,7 +142,7 @@ export function decorate(kind,n,x,y,z,wear){
  if(kind==='broken')return [0,clamp((wear-1.3)*2)]
  let tone=0
  if(y<.65){
-  tone+=scales(26*z-6*y,23*y+4*z)*.71*clamp((.52-y)*10)
+  tone+=scales(16*z-4*y,17*y+4*z)*.62*clamp((.52-y)*10)
   tone+=line(y-.483+.11*(z-.61),.013)+line(y-.517+.11*(z-.61),.009)
  }else{
   tone+=curl(z,y,.701,.764,.093,1.7)

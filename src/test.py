@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     if not offline:assert requests.count('guanyin.glb.gz')==1,requests
     print('overview ok, requests',requests,flush=True)
     p.click('#photos')
-    assert p.locator('#tabs button').count()==17
+    assert p.locator('#tabs button').count()==19
     for i in range(p.locator('#tabs button').count()):
         p.locator('#tabs button').nth(i).click()
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
@@ -89,11 +89,17 @@ with sync_playwright() as pw:
             assert p.get_attribute('#cut','aria-pressed')==('true' if mode=='plaque' else 'false')
         if mode=='top':
             options=p.locator('#options button')
-            assert options.all_inner_texts()==['歇山顶','山花','正脊鸱吻','上檐瓦当','下檐瓦当','风铎']
+            assert options.all_inner_texts()==['歇山顶','山花','正脊鸱吻','脊心小亭','上檐瓦当','下檐瓦当','风铎']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            for i,key in [(3,'wadang'),(4,'lowtiles')]:
+            for i,title in [(2,'西正吻'),(3,'脊心小亭')]:
                 options.nth(i).click()
-                assert p.inner_text('#active')==('上檐瓦当' if i==3 else '下檐瓦当')
+                p.click('#photos')
+                assert p.inner_text('#photoName')==title
+                assert p.locator('#description a').get_attribute('href').endswith('?page=110')
+                p.locator('#album .dismiss').click()
+            for i,key in [(4,'wadang'),(5,'lowtiles')]:
+                options.nth(i).click()
+                assert p.inner_text('#active')==('上檐瓦当' if i==4 else '下檐瓦当')
                 if not offline:assert p.url.endswith('#'+key)
             print('tile views ok',flush=True)
         if mode=='deity':p.locator('#options button').nth(1).click()

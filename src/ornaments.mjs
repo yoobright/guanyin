@@ -24,9 +24,9 @@ function reduce(geo,kind,box){
   }
   attr[4*i+3]=c.getX(i)
  }
- const mask=kind==='mask',w=mask?.0045:.009
- const error=mask?.0045:kind==='dragon'||kind.startsWith('lead')?.011:.014
- const target=3*Math.floor(geo.index.count*(mask?.142:.275)/3)
+ const mask=kind==='mask',w=mask?.0037:.00738
+ const error=mask?.009:kind==='dragon'?.017:kind.startsWith('lead')?.019:.022
+ const target=3*Math.floor(geo.index.count*(mask?.105:.168)/3)
  const [ids]=MeshoptSimplifier.simplifyWithAttributes(
   Uint32Array.from(geo.index.array),p.array,3,attr,4,[w,w,w,w*2.7],lock,target,error,['ErrorAbsolute'])
  return ids
@@ -87,6 +87,15 @@ function piece(kind,index,high){
  const {group,dims}=cache.get(key)
  return [group.clone(),dims]
 }
+// A separate pair of riders closes each gable rake over the tile field.
+export function rakeRider(parent,x,y,z,angle){
+ const [fig,d]=piece('dragon',9,true),scale=.676/d.y
+ fig.scale.set(scale,scale,scale)
+ fig.rotation.y=angle
+ fig.position.set(x,y,z)
+ fig.name='垂脊骑兽'
+ parent.add(fig)
+}
 export function ornaments(side,hp,high,face){
  // Preserve a portion of the original upward pitch under each set of feet.
  function place(kind,index,t,height,width=1,dy=.404){
@@ -107,7 +116,8 @@ export function ornaments(side,hp,high,face){
     // On the southeastern waist eave the seated guardian faces across
     // the ridge. The opposite profile remains in line with its ridge.
     if(kind==='leadLow'&&face===0)geo.rotateY(-1.34)
-    if(kind==='lead'&&east)geo.rotateY(-.66)
+    if(kind==='leadLow'&&face===3)geo.rotateY(1.25)
+    if(kind==='lead'&&east)geo.rotateY(-1.49)
     for(let i=0;i<p.count;i++){
      let y=p.getY(i)+sub.position.y
      p.setZ(i,p.getZ(i)+tangent*y*.8)
@@ -126,21 +136,21 @@ export function ornaments(side,hp,high,face){
  }
  const east=face===0||face===1
  if(high){
-  place('lead',east?0:10,.215,.501,1.15)
-  const sizes=[.351,.332,.33,.312]
+  place(east?'lead':'leadLow',east?0:10,.285,.461,1.15)
+  const sizes=[.302,.29,.292,.279]
   for(let j=0;j<4;j++){
    const broken=j===3&&!east
-   place(broken?'broken':'animal'+(j+1),broken?6:(east?2:11)+j,.692+j*.427,
-     broken?.142:sizes[j],1.09)
+   place(broken?'broken':'animal'+(j+1),broken?6:(east?2:11)+j,.795+j*.381,
+     broken?.142:sizes[j],1.22)
   }
-  place('dragon',9,2.551,.711,1.11)
+  place('dragon',9,2.535,.641,1.14)
  }else{
-  place('leadLow',1,.167,.505,1.04)
-  place('animal1',14,.547,.341)
-  place('animal2',3,.873,.291)
-  if(east)place('broken',6,1.197,.142,1.05)
-  else place('animal3',4,1.197,.278,1.04)
-  place('dragon',east?8:15,1.722,.671,1.10)
+  place('leadLow',1,.176,.488,1.07)
+  place('animal1',14,.614,.307,1.16)
+  place('animal2',3,.925,.266,1.14)
+  if(east)place('broken',6,1.25,.142,1.05)
+  else place('animal3',4,1.25,.278,1.04)
+  place('dragon',east?8:15,1.717,.66,1.125)
  }
  place('mask',7,-.125,.41,1,-.474)
 }

@@ -1,4 +1,5 @@
-import {ornaments} from './ornaments.mjs'
+import {dragonEnd,panels,pavilion} from './ridge.mjs'
+import {ornaments,rakeRider} from './ornaments.mjs'
 // The four sloping aprons meet along straight plan diagonals. At the upper
 // break, the front and rear fields continue to the ridge and enclose two gables.
 export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette}){
@@ -148,27 +149,10 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
   blade.lineTo(-.098,-.159);blade.lineTo(-.119,-.06);blade.quadraticCurveTo(-.055,-.06,0,0)
   mesh(b,'bronze',new T.ExtrudeGeometry(blade,{depth:.016,bevelEnabled:false,curveSegments:3}),0,-.676,0)
  }
- function chi(g,x,y,z,a,s=1){
-  let b=group(g,x,y,z,a);b.scale.setScalar(s)
-  let sh=new T.Shape()
-  sh.moveTo(-.56,0);sh.lineTo(.46,0);sh.quadraticCurveTo(.57,.33,.21,.73)
-  sh.bezierCurveTo(-.17,1.16,-.45,1.32,-.644,1.132)
-  sh.bezierCurveTo(-.818,.949,-.687,.78,-.566,.957)
-  sh.bezierCurveTo(-.408,1.02,-.21,.7,-.543,.432);sh.lineTo(-.56,0)
-  mesh(b,'ridge',new T.ExtrudeGeometry(sh,{depth:.27,bevelSize:.046,bevelThickness:.065,bevelSegments:2,curveSegments:7}),0,0,-.135)
-  orb(b,'slate',.279,.295,0,.361,.221,.259)
-  orb(b,'ridge',.554,.208,0,.241,.102,.222)
-  for(let t of signs){
-   orb(b,'edge',.367,.367,t*.211,.117,.11,.053)
-   orb(b,'slate',.396,.37,t*.253,.046,.055,.019)
-   for(let i=0;i<6;i++)beam(b,'edge',[.134-i*.074,.377+i*.097,t*.193],[.389-i*.1,.456+i*.102,t*.195],.028,.041)
-   beam(b,'ridge',[.33,.435,t*.14],[-.027,.765,t*.344],.099,.012,true)
-  }
- }
  for(let high of [false,true]){
   let g=high?roof:skirt, X=high?13.562:13.495,Z=high?10.577:10.51,L=high?5.98:3.48,Y=high?16.99:7.37
-  const rise=t=>high?t*.166+.0266*t*t:t*.275+.038*t*t
-  const tip=(a,t)=> (high?1.24:.525)*Math.pow(Math.max(0,1-a/(high?5.34:4.66)),2.55)*Math.max(0,1-t/L)
+  const rise=t=>high?t*.160+.02465*t*t:t*.275+.038*t*t
+  const tip=(a,t)=> (high?.742:.525)*Math.pow(Math.max(0,1-a/(high?5.34:4.66)),high?2.06:2.55)*Math.max(0,1-t/L)
   faceSides(g,X,Z,(side,w,d,i)=>{
    let end=high&&!(i%2)?Z:L, width=t=>w-Math.min(t,L)
    const point=(x,t,dy=0)=>[x,Y+rise(t)+tip(w-Math.abs(x),t)+dy,-t]
@@ -182,6 +166,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    for(const [m,dy,back] of [['pantile',0,false],['wood',-.206,true]]){
     grid(side,m,steps*2+1,rows+extra,(u,v,k,l)=>{
      const t=l<=rows?L*l/rows:L+(end-L)*(l-rows)/extra,x=cross(k,width(t))
+     if(m==='pantile')return [...point(x,t,dy),(x/step+(nt-1)*.5)/8,t/1.52]
      return [...point(x,t,dy),x/1.94,(t*1.12)/2.28]
     },back)
    }
@@ -201,7 +186,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     const tipTile=j===0||j===nt-1
     const x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
     const shift=tipTile?.084:0,startZ=.073+shift,y=point(x,-.07-shift)[1]+.018
-    const n=Math.ceil((length+startZ)/.88),tone=.88+.26*rand()
+    const n=Math.ceil((length+startZ)/1.02),tone=.90+.18*rand()
     const slot=sequence[(j-Math.floor(nt/2)+70)%7]
     endTile(side,x,y,shift,radius,slot,.55+.45*tone)
     // Ten edges precisely match the exposed half of the circular rim.
@@ -214,7 +199,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
       const u=l/count,a=pi*u,c=cos(a),s=sin(a),xx=x-radius*c
       const dy=height(height(y)+s*radius,1)-y
       const yy=k?point(xx,t,.018+dy)[1]:y+dy
-      p.push(xx,yy,-t);uv.push(u*.24+(j%8)*.21,t*1.092/2.28);colors.push(tone,tone,tone)
+      p.push(xx,yy,-t);uv.push((u*.96+.02+j%8)/8,t*1.093/3.53);colors.push(tone,tone,tone)
       const dx=(point(xx+.01,t)[1]-point(xx-.01,t)[1])*50
       const dt=(point(xx,t+.01)[1]-point(xx,t-.01)[1])*50
       norm.push(...new V(-c-s*dx,s,s*dt).normalize().toArray())
@@ -238,7 +223,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    // A corner belongs to the right-hand end of one face only.
    let hp=(t,y)=>point(w-t,t,y)
-   for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.282,.034,.398,'lip'],[.31,.036,.313,'ring'],[.35,.053,.342,'mortar'],[.39,.042,.36,'lip']]){
+   for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.272,.032,.398,'lip'],[.313,.062,.323,'ring'],[.36,.041,.342,'mortar'],[.39,.042,.36,'lip']]){
     const path=Array.from({length:17},(_,k)=>hp(k*L/16+(k===0?-.014:k===16?.014:0),offset))
     const course=offset<0?null:offset===.133?{id:0,panel:high?8:10}:{id:offset===.31?1:2}
     run(side,m,path,h,b,false,m,course)
@@ -251,38 +236,63 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
   })
   if(high){
    let top=Y+rise(Z),A=X-L,B=Z-L,base=Y+rise(L)
+   // The main roll is gripped by two opposed mouths. At the sides of the
+   // building the diagonal hips terminate at the foot of the bargeboards.
    function crest(z,y,width,h,depth,mat){box(g,mat,0,y,z,width,h,depth)}
-   for(const [m,y,h,d] of [['ridge',.083,.322,.66],['edge',.251,.095,.609],['slate',.449,.315,.418],['edge',.638,.102,.562],['ridge',.736,.104,.347]]){
-    crest(0,top+y,A*2+.069,h,d,m)
+   for(const [m,y,h,d] of [['mortar',.077,.255,.586],['lime',.205,.064,.63],['mortar',.262,.058,.601],
+     ['lip',.314,.05,.544],['slate',.495,.347,.413],['lime',.681,.046,.49]]){
+    if(y<.33)crest(0,top+y,A*2-.08,h,d,m)
+    else for(const s of signs)box(g,m,s*(A+.5)/2,top+y,0,A-.58,h,d)
    }
    for(let s of signs){
-    for(let j=-12;j<=12;j++){
-     let x=j*.54
-     box(g,'ridge',x,top+.452,.221*s,.505,.265,.032)
-     orb(g,'edge',x,top+.446,s*.246,.121,.105,.039)
-     for(let t of signs)orb(g,'slate',x+t*.12,top+.462,s*.245,.05,.037,.026)
+    run(g,'lime',[[s*.562,top+.713,0],[s*A,top+.713,0]],.191,.413,true)
+    panels(g,[[s*.574,top+.495,0],[s*(A-.291),top+.495,0]],.423,.318)
+    for(let j=0;j<=10;j++){
+     const x=s*(.574+j*(A-.865)/10)
+     box(g,'lime',x,top+.492,0,.037,.357,.462)
     }
-    chi(g,A*s,top+.304,0,s===1?0:pi,1.14)
+    dragonEnd(g,s,A,top)
     const q=group(g,A*s,0,0,s*pi/2)
     for(let t of signs){
-     for(let [m,dy,h,d] of [['ridge',.134,.318,.372],['edge',.298,.081,.413],['slate',.431,.218,.259],['ridge',.536,.071,.337],['red',-.321,.378,.219],['faded',-.522,.086,.237]]){
-      const path=Array.from({length:9},(_,k)=>[t*k*B/8,Y+rise(Z-k*B/8)+dy,-.032])
+     // The rake continues below the break in pitch, ending in a rider.
+     // Flare the free end a little, as seen from the southeast.
+     const length=Z-2.474
+     const line=Array.from({length:16},(_,k)=>{
+      const d=length*k/15
+      return [t*d,Y+rise(Z-d),.44*Math.max(0,(d-B)/(length-B))-.03]
+     })
+     for(const [m,dy,h,d] of [['ridge',.092,.245,.427],['mortar',.215,.066,.453],['slate',.363,.275,.276],['edge',.503,.047,.351],['mortar',.532,.137,.324]]){
+      run(q,m,line.map(([x,y,z])=>[x,y+dy,z]),h,d,dy===.532)
+     }
+     panels(q,line.map(([x,y,z])=>[x,y+.362,z]),.281,.231)
+     const [x,y,z]=line.at(-1)
+     box(q,'slate',x,y+.364,z,.189,.473,.364)
+     box(q,'mortar',x,y+.583,z,.504,.088,.366)
+     rakeRider(q,x,y+.622,z,t*pi/2)
+     for(const [m,dy,h,d] of [['dark',-.19,.39,.276],['faded',-.392,.089,.282]]){
+      const path=Array.from({length:10},(_,k)=>[t*k*B/9,Y+rise(Z-k*B/9)+dy,-.041])
       run(q,m,path,h,d)
      }
-     chi(q,t*B,base+.321,0,t===1?0:pi,.69)
-     beam(q,'wood',[0,top-.445,-.113],[t*B,base-.148,-.113],.21,.134)
+     // Projecting purlin ends and the stepped trim below the bargeboard.
+     for(let j=1;j<=17;j++){
+      const u=B*j/18
+      cyl(q,'faded',t*u,Y+rise(Z-u)-.111,.112,.065,.092,.065,8).rotation.x=pi/2
+     }
     }
     for(let j=-23;j<=23;j++){
-     let x=j*B/24,h=Y+rise(Z-Math.abs(x))-base-.16
-     if(h>0)box(q,'paint',x,base+h/2,-.45,B/24-.009,h,.12,.48)
+     const x=j*B/24,lo=base+.145,hi=Y+rise(Z-Math.abs(x))-.213
+     if(hi<=lo)continue
+     const opening=(j===-3||j===3||j===0)&&hi-lo>.9
+     const half=(j===0?.53:.31),h=hi-lo-(opening?half:0)
+     box(q,'wood',x,lo+h/2,-.215,B/24-.005,h,.102,.5)
+     if(opening)box(q,'dark',x,hi-half*.5,-.46,B/24,half,.05)
     }
-    box(q,'dark',0,base+.149,-.177,2*B+.21,.262,.39)
-    box(q,'red',0,base+1.175,-.177,.278,2.42,.278)
-    for(let t of signs)beam(q,'wood',[0,base+1.775,-.179],[t*1.568,base+.178,-.179],.193,.242)
-    for(let j=0;j<4;j++)box(q,j%2?'gold':'teal',0,base+2.38-.22*j,.004,.55+j*.23,.093,.151)
+    box(q,'dark',0,base+.15,-.155,2*B+.22,.264,.31)
+    for(const [m,off,h,d] of [['mortar',.164,.337,.424],['edge',.336,.049,.44],['lip',.401,.101,.362]]){
+     box(q,m,0,base+off,.021,2*B+.24,h,d)
+    }
    }
-   for(let [m,y,w,h] of [['ridge',.839,.42,.48],['edge',1.054,.624,.115],['slate',1.176,.354,.182],['edge',1.313,.471,.089]])box(g,m,0,top+y,0,w,h,w)
-   orb(g,'bronze',0,top+1.425,0,.103,.14,.103)
+   pavilion(g,top,{group,box,cyl,orb,lathe,beam})
    // Purlins, ties and short roof posts under the two curved fields.
    for(let j=-3;j<=3;j++){
     let z=j*1.96,h=Y+rise(Z-Math.abs(z))-.484

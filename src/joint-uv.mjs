@@ -4,19 +4,21 @@ import * as T from 'three'
 const surface=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true})
 surface.userData.tex='joint'
 export const atlasSize=2048,pad=12
-export function jointRect(i){
- if(i<4)return [i*512,0,512,256]
- if(i<8)return [(i%2)*1024,256+((i-4)>>1)*256,1024,256]
- if(i<12)return [(i-8)*384,768,384,384]
- if(i===12)return [1536,768,512,384]
- return [0,1152+(i-13)*224,2048,224]
-}
-const rects=Array.from({length:17},(_,i)=>jointRect(i))
+// Split each row on multiples of eight so JPEG blocks stay on one face.
+const row=(y,h,n,w=atlasSize/n)=>Array.from({length:n},(_,i)=>
+ [i*w,y,i===n-1?atlasSize-i*w:w,h])
+export const jointRects=[
+ ...row(0,224,5,408),                          // dou
+ ...row(224,256,2),...row(480,256,2),...row(736,256,2), // rolls
+ ...row(992,320,6,336),                        // ends and interior details
+ ...row(1312,184,1),...row(1496,184,2),...row(1680,184,2),[0,1864,1024,184],[1024,1864,512,184],[1536,1864,512,184]
+]
+export const jointRect=i=>jointRects[i]
 const vec=()=>new T.Vector3()
 const clamp=x=>Math.min(1,Math.max(0,x))
 export function paintBrackets(group){
  let serial=0
- const upper=group.name.startsWith('upper'),outer=group.name.endsWith('_corner')
+ const inner=group.name.startsWith('inner'),upper=group.name.startsWith('upper'),outer=group.name.endsWith('_corner')
  group.traverse(o=>{
   if(!o.isMesh)return
   const g=o.geometry
@@ -40,28 +42,31 @@ export function paintBrackets(group){
    const end=nx>ny&&nx>nz,flat=ny>nx&&ny>nz
    let s=p.x,t=1-(aligned(i)-low)/(high-low),tile
    if(bowl){
-    s=end?p.z:p.x
-    tile=upper?(seed+(end?1:0))%3:(seed%3===0||outer&&o.name==='交互斗'?3:1+seed%2)
-    if(o.name==='栌斗')tile=upper?2:3
-    if(flat){tile=12;t=p.z}
+    s=nx>nz?p.z:p.x
+    const root=o.name==='栌斗'
+    if(inner)tile=root?15:4
+    else if(upper)tile=root?1:[0,23,24][(seed+Number(nx>nz))%3]
+    else tile=outer||seed%4===0?3:2
+    if(ny>.9999){tile=17;t=p.z;s=.75*offset+.19*p.x}
    }else if(end){
-    tile=tip||o.name==='耍头'?10:axial?11:8+seed%2
+    tile=inner?16:tip?13:o.name==='耍头'?14:11+seed%2
     s=p.z
    }else if(arm&&!flat){
-    tile=upper?(o.name.includes('令栱')?4:o.name.includes('慢栱')?5:6):6+seed%2
+    tile=inner?10:upper?(o.name.includes('令栱')?5:o.name.includes('慢栱')?7:6):outer?9:8
     s=seed%2?1-p.x:p.x
    }else if(tip||o.name==='蜀柱'){
-    tile=12
+    tile=tip?13:seed%2?11:12
     if(flat)t=p.z
    }else{
-    // Fit an angled soffit to its own strip. Take shorter faces from
-    // different sections of the strip at the same physical grain scale.
-    tile=flat&&n.y<0?(arm?14:16):(axial||ang||o.name==='耍头'?15:13)
-    const len=clamp(size.x/2.58)
+    // Interior lacquer and exposed exterior ochre stay on different stock.
+    if(inner)tile=flat?19:18
+    else if(flat&&n.y<0)tile=outer?21:20
+    else tile=ang||upper&&axial?22:17
+    const len=clamp(size.x/(tile===17?2.58:1.65))
     s=p.x*len+(1-len)*offset
     if(flat)t=p.z
    }
-   const [x,y,w,h]=rects[tile]
+   const [x,y,w,h]=jointRects[tile]
    uv.push((x+pad+.5+(w-2*pad-1)*clamp(s))/atlasSize,(y+pad+.5+(h-2*pad-1)*clamp(t))/atlasSize)
   }
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

@@ -32,14 +32,14 @@ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   light+=21*line(v-.954,.031)-42*line(v-.93,.017)
   tint=7
  }else if(roll){
-  light=139+.59*(strip-163)+.8*wear+36*Math.sin((v+.1)*Math.PI)
-  light-=37*line(q,.026)-19*line(q-.026,.022)
-  tint=12
+  light=116+.56*(strip-163)+.8*wear+36*Math.sin((v+.1)*Math.PI)
+  light-=63*line(q,.029)-32*line(q-.031,.03)
+  tint=2
  }else{
   const offset=.0015*Math.sin(v*25)+.0011*Math.cos(v*19)
   const joint=fold(u*3+.5+offset,.5)
   light=(rim?190:172)+wear+.28*(strip-175)+8*Math.sin(31*u+v)
-  light-=27*line(joint,.007)+33*clamp((v-.62)*2.5)
+  light-=46*line(joint,.014)+33*clamp((v-.62)*2.5)
   light+=14*line(v-.10,.105)-34*line(v-.993,.043)
   if(random()<.008)light-=random()*73
  }

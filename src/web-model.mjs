@@ -37,7 +37,7 @@ function thumbnail(image,size){
   }
   for(let k=0;k<3;k++)data[4*(y*width+x)+k]=Math.round(sums[k]/n)
  }
- return jpeg.encode({width,height,data},88).data
+ return jpeg.encode({width,height,data},79).data
 }
 const ext='EXT_meshopt_compression',step=1/1280
 const texel=mat=>mat.name==='statue'||['timber','wall','stone','tile'].includes(mat.name)?1/2048:1/8192

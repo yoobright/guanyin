@@ -13,7 +13,7 @@ for(const [key,hex,tex] of [
  ['teal',0x5c6961],['gold',0xe3bd79],['iron',0x493c2d,'stone'],['bronze',0xa98755,'stone'],
  ['terra',0xad5844,'wall'],['cream',0xf7dfb6,'wall'],['mural',0xd2a277,'wall'],['paint',0xb77852],
  ['blue',0x41617a],['green',0x304938],['ink',0x3e3326],['jade',0xa3af9b,'wall'],
- ['tile',0x777a7b,'tile'],['pantile',0x606467,'tile'],['ridge',0x88877e,'stone'],['mortar',0xc8c3b7,'stone'],['lip',0xe2dfd7,'stone'],['ring',0xa79d92,'stone'],['wadang',0xd6d4ce,'wadang'],['edge',0xa49f92,'stone'],
+ ['tile',0xffffff,'tile'],['pantile',0xa39e95,'tile'],['ridge',0x88877e,'stone'],['lime',0xfffdf6,'stone'],['mortar',0xc8c3b7,'stone'],['lip',0xe2dfd7,'stone'],['ring',0xa79d92,'stone'],['wadang',0xd6d4ce,'wadang'],['edge',0xa49f92,'stone'],
  ['stone',0xd2c1a3,'stone'],['rock',0xaea08b,'stone'],['paving',0xbab19d,'stone'],['slate',0x867e70,'stone'],
  ['brick',0xa45842,'stone'],['bluegrey',0x687877],['deep',0x49271f]
 ]){let m=new T.MeshStandardMaterial({color:hex,roughness:.86});m.name=key;m.userData.tex=tex||'timber';palette[key]=m}
@@ -310,7 +310,7 @@ for(let s of [-1,1])for(let t of [-1,1]){
  let x=11.74*s,z=8.82*t
  foot(hall,x,z,.185)
  pillar(hall,x,z,1.008,7.555,.153)
- pillar(upper,x*.96,z*.956,8.53,17.205,.145)
+ pillar(upper,x*.96,z*.956,8.53,17.11,.145)
 }
 roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette})
 if(!process.env.STUDY){

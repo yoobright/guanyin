@@ -9,8 +9,8 @@ const credits=Object.fromEntries(sourceRows.map(row=>{
  const [id,title,,,author,license,licenseURL,url]=row.split('\t')
  return [id.slice(4),{title,author,license,licenseURL,url}]
 }))
-const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],hip:[8],wadang:[9],joint:[9],column:[14,8]}
-scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2,10,15],hip:[8],wadang:[9],joint:[9,1,8],crest:[8,14],tile:[4,14],column:[14,8]}
+scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023, Xin, Hat600. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
  const data=Buffer.isBuffer(array)?array:Buffer.from(array.buffer,array.byteOffset,array.byteLength)
@@ -22,7 +22,7 @@ function access(a,n,t,normalized=false,range={}){
 }
 const field=Object.keys(sources)
 let tex={}
-for(let name of ['timber','wall','stone','tile','statue',...field]){
+for(let name of ['timber','wall','stone','statue',...field]){
  let baseColorTexture
  if(name!=='statue'){
   const file=fs.readFileSync((field.includes(name)?'assets/field/':'assets/maps/')+name+'.jpg')
@@ -35,7 +35,9 @@ for(let name of ['timber','wall','stone','tile','statue',...field]){
    extras.adaptation='Profile photographs, reconstructed moulded relief, mineral wear and five projections per piece.'
    extras.study='https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110'
   }
-  if(name==='joint')extras.adaptation='Rectified field samples with reconstructed grain, lines and patches of surviving pigment.'
+  if(name==='joint')extras.adaptation='Rectified photographs of upper, lower and interior bracket faces. Fine grain from timber below the inner plaque and flaking paint from the doorway rail above.'
+  if(name==='crest')extras.adaptation='Paired ridge finials and frieze taken from the south elevation. Profile checked against the 1932 survey, fig. 53.'
+  if(name==='tile')extras.adaptation='Eight rectified segments of roof tiles with reconstructed overlaps.'
   let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}
  }
@@ -111,7 +113,7 @@ for(let g of Object.values(groups)){
     col[vp*3+k]=[mat.color.r,mat.color.g,mat.color.b][k]
     col[vp*3+k]*=(c?c.array[c.itemSize*j+k]:1)*intensity*(statue?1:k===0?1:k===1?1-tint*.56:1-tint)
    }
-   const precision=photo?8192:2048
+   const precision=photo&&g.name!=='tile'?8192:2048
    uv[vp*2]=Math.round(u*precision)/precision;uv[vp*2+1]=Math.round(v*precision)/precision
   }
  }

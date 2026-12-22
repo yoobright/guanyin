@@ -27,7 +27,6 @@ lines=field(280,9,a=u+p)
 save('timber',207+grain*10+weather*8+np.tanh(weather*5-11)*10-45*(lines>1.54)+field(650)*12, 3-6*weather)
 save('stone',199+base*15+field(550)*22-24*(field(145)>1.5),field(18)*6+base*2)
 save('wall',203+noise()*7+field(428)*10+26*(base>2.75)-16*(base<-2.6)+field(80,7)*4,3*base)
-save('tile',203+field(80,6)*10+noise()*11+field(640)*16-40*((v*8)%1<.042)-15*((v*8)%1<.12),base*4)
 class Outline(BasePen):
     def __init__(self,g):
         super().__init__(g)
