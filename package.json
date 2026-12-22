@@ -1,0 +1,22 @@
+{
+  "name": "dule-guanyin-pavilion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "check": "node src/check.mjs",
+    "model": "node src/export.mjs",
+    "offline": "node src/offline.mjs",
+    "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory public"
+  },
+  "dependencies": {
+    "@fontsource/lxgw-wenkai-tc": "^5.3.2",
+    "esbuild": "0.25.11",
+    "fflate": "^0.8.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10"
+  }
+}

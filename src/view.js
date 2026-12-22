@@ -1,0 +1,400 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {gunzipSync} from 'fflate'
+import {landscape} from './landscape.js'
+const $=id=>document.getElementById(id),$$=q=>[...document.querySelectorAll(q)]
+const v=(x,y,z)=>new T.Vector3(x,y,z),deg=Math.PI/180
+const canvas=$('model'),body=document.body
+let glb,renderer,camera,model,controls,scene,shadow,sun,sky,fill
+const pieces=[],layers={},cuts=[new T.Plane(v(0,0,-1),.65)]
+const names={base:'台基与月台',hall:'下层柱网',skirt:'下檐瓦作',mezzanine:'暗层与斜撑',gallery:'平座与勾栏',upper:'上层与铺作',roof:'屋架与歇山顶',statue:'十一面观音'}
+const modes={
+ all:['全阁',24,7,39.85,[0,9.5,.7],37.5],
+ front:['南立面',0,0,34.8,[0,10.7,0],33],
+ east:['东立面',90,0,34.8,[0,10.7,3.6],37],
+ back:['北立面',180,0,34.8,[0,10.7,0],34],
+ west:['西立面',-90,0,34.8,[0,10.7,3.6],37],
+ section:['正剖',0,4,35.6,[0,10.82,0],34],
+ oblique:['斜剖',26,11,38,[0,10.3,0],37],
+ well:['空井俯视',12,73,20.5,[0,7,0],28],
+ joint:['上檐柱头',19,-12,4.6,[6.1,14.4,7.92],6.25],
+ corner:['东南转角',42,-14,6.4,[10.36,14.56,7.66],7.7],
+ lower:['下檐铺作',-17,-11,5.3,[6.79,5.99,8.02],6.7],
+ deck:['平座',18,-4.5,6.7,[3.63,10.52,8.02],9.4],
+ plaque:['觀音之閣',0,-10,5.2,[0,14.35,8.63],6.1],
+ scroll:['具足圓成',0,-7,4.3,[0,5.27,8.24],6.5],
+ gate:['隔扇',-22,1,5.65,[4.62,2.97,7.16],6.7],
+ top:['歇山顶',32,30,24,[0,19.23,.25],39],
+ gable:['山花',71,15,13.1,[7.54,19.28,0],18.8],
+ ridge:['正脊鸱吻',22,9,5,[7.53,21.97,.2],6],
+ bell:['风铎',34,-1,4,[12.93,16.46,9.97],5],
+ deity:['全像',0,0,23.9,[0,8.47,-.18],14],
+ face:['面部',9,-4,5.7,[0,14.24,.27],5.9],
+ lotus:['莲座',20,7,5.79,[0,2.58,.17],8.7]
+}
+const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck'],plaque:['plaque','scroll','gate'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
+let active='all',family='all',clay=false,cut=false,spread=0,labels=false,spinning=false
+let software=false,request=0,anim=null,dirty=true,lighting=true,prev=0,ortho=false
+const settings={az:-35,el:42,cloud:18}
+const level={base:0,hall:0,skirt:1,mezzanine:2,gallery:3,upper:4,roof:5,statue:0}
+function queue(light=false){dirty=true;if(light===true)lighting=true;if(!request&&model)request=requestAnimationFrame(draw)}
+function updateLight(){
+ const {az,el,cloud}=settings,u=cloud/100
+ sun.position.set(48*Math.sin(az*deg)*Math.cos(el*deg),10+48*Math.sin(el*deg),48*Math.cos(az*deg)*Math.cos(el*deg))
+ sun.color.set(el<24?0xffd7ab:0xffefd3)
+ sun.intensity=(3.37-2.7*u)*(family==='section'?.8:1)
+ sky.intensity=1.95+u*.92+(cut?.78:0)
+ fill.intensity=.55+u*.3+(cut?.5:0)
+ shadow.material.opacity=.142*(1-u*.86)
+ body.dataset.sky=el<24?'warm':u>.6?'cloud':'normal'
+ $('orb').style.left=50+az/4+'%';$('orb').style.bottom=el+'%'
+}
+function prepare(){
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+ software=!!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+ renderer.localClippingEnabled=true
+ renderer.setClearColor(0,0)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
+ scene=new T.Scene()
+ camera=new T.PerspectiveCamera(26,1,.055,450)
+ controls=new OrbitControls(camera,canvas)
+ controls.enableDamping=true;controls.dampingFactor=.13
+ controls.rotateSpeed=.66;controls.zoomSpeed=1.06
+ controls.minDistance=.56;controls.maxDistance=320
+ controls.maxPolarAngle=1.87
+ controls.screenSpacePanning=true;controls.zoomToCursor=true
+ controls.addEventListener('change',()=>queue())
+ controls.addEventListener('start',()=>{anim=null;setSpin(false)})
+ sky=new T.HemisphereLight(0xfff9f0,0xf2d7c1,2.35)
+ fill=new T.DirectionalLight(0xd3e7ff,.65);fill.position.set(8,5,3)
+ sun=new T.DirectionalLight(0xfff2db,3.2)
+ sun.castShadow=true;sun.target.position.set(0,10,0)
+ sun.shadow.mapSize.setScalar(innerWidth>680?2048:1536)
+ Object.assign(sun.shadow.camera,{left:-23,right:23,top:25,bottom:-24,near:.4,far:100})
+ sun.shadow.normalBias=.037;sun.shadow.bias=-.00024
+ scene.add(sky,fill,sun,sun.target)
+ shadow=new T.Mesh(new T.PlaneGeometry(112,112),new T.ShadowMaterial({color:0x594836,opacity:.2,transparent:true,depthWrite:false}))
+ shadow.material.onBeforeCompile=s=>{
+  s.vertexShader='varying vec2 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nground=position.xy;')
+  s.fragmentShader='varying vec2 ground;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a*=1.0-smoothstep(11.8,22.,length(ground));\n#include <tonemapping_fragment>')
+ }
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=-.012;shadow.receiveShadow=true
+ scene.add(shadow)
+ const sh=document.createElement('canvas');sh.width=sh.height=512
+ let a=sh.getContext('2d');a.fillStyle='#3e291d';a.filter='blur(17px)';a.fillRect(78,84,356,275);a.fillRect(148,353,216,104)
+ let tex=new T.CanvasTexture(sh)
+ let contact=new T.Mesh(new T.PlaneGeometry(38,38),new T.MeshBasicMaterial({color:0x312414,map:tex,transparent:true,opacity:.36,depthWrite:false,side:T.FrontSide}))
+ contact.rotation.x=-Math.PI/2;contact.position.z=2.53;contact.position.y=-.006;contact.name='contact';scene.add(contact)
+}
+function setSpin(on){spinning=on;$('spin').setAttribute('aria-pressed',on);queue()}
+function currentSpan(){return camera.isOrthographicCamera?(camera.top-camera.bottom)/camera.zoom:controls.getDistance()*2*Math.tan(camera.fov*deg/2)}
+function viewSpan(h,width,ratio){
+ const small=innerHeight>=601&&innerHeight<770?1+(770-innerHeight)*.00053:1
+ return Math.max(h*small,width/ratio)
+}
+function resize(){
+ const w=innerWidth,h=innerHeight
+ landscape()
+ if(!renderer)return
+ const cover=$('poster')
+ const size=39.85/viewSpan(39.85,37.5,w/h)
+ cover.style.cssText='height:'+h*size+'px;width:'+h*size*1.6+'px;left:'+(w/2-h*size*.8)+'px;top:'+(h*(w<640?.476:.453)-h*size*.453)+'px;'
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(3900000/(w*h))))
+ renderer.setSize(w,h,false)
+ let old=camera.aspect
+ if(model&&old&&Math.abs(old-w/h)>.001&&modes[active]){
+  const [,,,height,,width]=modes[active]
+  let rel=viewSpan(height,width,w/h)/viewSpan(height,width,old)
+  if(ortho)camera.zoom/=rel
+  else camera.position.sub(controls.target).multiplyScalar(rel).add(controls.target)
+ }
+ camera.aspect=w/h
+ if(camera.isOrthographicCamera){
+  camera.right=camera.top*w/h;camera.left=-camera.right
+ }
+ camera.setViewOffset(w,h,0,Math.round(h*(w<640?.024:.047)),w,h)
+ camera.updateProjectionMatrix();queue()
+}
+function changeCamera(flag){
+ if(flag===ortho)return
+ ortho=flag
+ let span=currentSpan(),ratio=innerWidth/innerHeight
+ let next=flag?new T.OrthographicCamera(-span*ratio/2,span*ratio/2,span/2,-span/2,.05,500):new T.PerspectiveCamera(26,ratio,.045,450)
+ let d=camera.position.clone().sub(controls.target).normalize()
+ next.position.copy(controls.target).addScaledVector(d,flag?110:span/(2*Math.tan(13*deg)))
+ next.lookAt(controls.target)
+ camera=next;controls.object=camera;controls.update()
+ resize()
+}
+function select(key,instant=false,history=true){
+ if(!modes[key])key='all'
+ active=key
+ family=Object.keys(menus).find(m=>menus[m].includes(key))
+ body.dataset.family=family
+ const [,az,el,h,t,width]=modes[key]
+ let ratio=innerWidth/innerHeight
+ let span=viewSpan(h,width,ratio)
+ if(innerWidth<660&&ratio<1&&family!=='all')span=Math.max(span,h*1.13)
+ setSpin(false)
+ if(history)try{window.history.replaceState(null,'',key==='all'?location.pathname+location.search:'#'+key)}catch{}
+ for(let [name,obj] of Object.entries(layers)){
+  obj.visible=family==='deity'?name==='statue':active==='well'?!['roof','upper'].includes(name):true
+ }
+ cut=family==='section'&&key!=='well'
+ cuts[0].constant=.69
+ $('offset').value=.7
+ spread=0;$('spread').value=0
+ if(key==='all'){clay=false;labels=false}
+ setLayer()
+ $$('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===family))
+ $('options').replaceChildren()
+ for(let id of menus[family]){
+  let b=document.createElement('button');b.textContent=modes[id][0];b.setAttribute('aria-pressed',id===active)
+  b.onclick=()=>select(id);$('options').appendChild(b)
+ }
+ $('options').hidden=menus[family].length<2
+ $('active').textContent=modes[active][0]
+ if(!model)return
+ changeCamera(family==='front')
+ let goal=v(...t),dir=new T.Spherical(ortho?110:span/(2*Math.tan(camera.fov*deg/2)),(90-el)*deg,az*deg)
+ if(ortho){camera.zoom=(camera.top-camera.bottom)/span;camera.updateProjectionMatrix()}
+ const start=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
+ while(dir.theta-start.theta>Math.PI)dir.theta-=Math.PI*2
+ while(dir.theta-start.theta< -Math.PI)dir.theta+=Math.PI*2
+ anim={start,goal,dir,p:controls.target.clone(),when:performance.now(),duration:instant||software||matchMedia('(prefers-reduced-motion: reduce)').matches?0:760}
+ queue(true)
+}
+function setLayer(){
+ $('cut').setAttribute('aria-pressed',cut);$('clay').setAttribute('aria-pressed',clay)
+ $('labels').setAttribute('aria-pressed',labels);$('offsetBox').hidden=!cut
+ $('spreadVal').textContent=spread+'%'
+ $('offsetVal').textContent=cuts[0].constant.toFixed(1)+' m'
+ $$('#parts input').forEach(x=>x.checked=layers[x.value].visible)
+ for(let [key,obj] of Object.entries(layers))obj.position.y=level[key]*spread*.028
+ for(let obj of pieces){
+  obj.userData.original.userData.ambient.value=(cut||family==='deity'||active==='well'||spread>0||!layers.hall.visible||!layers.upper.visible||!layers.roof.visible)?1:0
+  obj.material=clay?obj.userData.clay:obj.userData.original
+  const clip=cut&&obj.userData.layer!=='statue'
+  if(!!obj.material.clippingPlanes?.length!==clip){obj.material.clippingPlanes=clip?cuts:null;obj.material.clipShadows=clip;obj.material.needsUpdate=true}
+ }
+ if(scene){
+  scene.getObjectByName('contact').visible=layers.base?.visible&&!cut
+  shadow.visible=layers.base?.visible
+ }
+ updateLabels();queue(true)
+}
+function draw(time){
+ request=0
+ if(!dirty&&!spinning&&!anim)return
+ dirty=false
+ if(anim){
+  let {start,goal,dir,p,when,duration}=anim
+  let q=duration?Math.min(1,Math.max(0,(time-when)/duration)):1,t=q<.5?4*q*q*q:1-((-2*q+2)**3)/2
+  controls.target.copy(p).lerp(goal,t)
+  camera.position.setFromSphericalCoords(start.radius+(dir.radius-start.radius)*t,start.phi+(dir.phi-start.phi)*t,start.theta+(dir.theta-start.theta)*t).add(controls.target)
+  if(q===1)anim=null
+ }
+ if(spinning&&!anim)camera.position.sub(controls.target).applyAxisAngle(v(0,1,0),Math.min(.1,(time-prev)/1000)*.17).add(controls.target)
+ prev=time
+ controls.update()
+ if(lighting){
+  updateLight();lighting=false;renderer.shadowMap.needsUpdate=true
+ }
+ renderer.render(scene,camera)
+ const unit=innerHeight/currentSpan()
+ const length=[.05,.1,.2,.5,1,2,5,10,20,50].filter(n=>n*unit<103).pop()||.05
+ $('ticks').style.width=length*unit+'px';$('meters').textContent=length+' m'
+ $('needle').setAttribute('transform','rotate('+(controls.getAzimuthalAngle()/deg)+' 32 32)')
+ positionLabels()
+ if(anim||spinning||dirty)queue()
+}
+const features=[
+ ['歇山顶','roof',7.4,21.97,0,'top',1],
+ ['上檐铺作','upper',-6.34,14.45,7.98,'joint',-1],
+ ['觀音之閣','upper',0,14.4,8.72,'plaque',1],
+ ['平座','gallery',9.14,11,8.48,'deck',1],
+ ['下檐铺作','hall',-6.85,6.46,8.46,'lower',-1],
+ ['台基','base',11.9,.8,10.26,'front',1],
+ ['十一面观音','statue',0,14,.2,'deity',-1]
+]
+function updateLabels(){
+ $('pins').replaceChildren()
+ if(!labels)return
+ features.forEach(([txt,layer,x,y,z,key,side])=>{
+  if(!layers[layer]?.visible||layer==='statue'&&layers.upper.visible&&!cut||layer!=='statue'&&cut&&z>cuts[0].constant)return
+  const b=document.createElement('button')
+  b.className='pin '+(side===1?'right':'left')
+  b.textContent=txt;b.point=v(x,y+layers[layer].position.y,z)
+  b.onclick=()=>{labels=false;select(key)}
+  $('pins').appendChild(b)
+ })
+}
+function positionLabels(){
+ for(let b of $('pins').children){
+  let p=b.point.clone().project(camera)
+  if(innerWidth<720){
+   b.classList.toggle('left',p.x>0)
+   b.classList.toggle('right',p.x<=0)
+  }
+  b.style.left=(p.x+1)*50+'%';b.style.top=(1-p.y)*50+'%'
+  b.hidden=p.z>1||p.z< -1||Math.abs(p.x)>.885||Math.abs(p.y)>.8
+ }
+}
+function zoom(mult){
+ anim=null
+ if(ortho){camera.zoom=T.MathUtils.clamp(camera.zoom/mult,.2,25);camera.updateProjectionMatrix()}
+ else camera.position.sub(controls.target).multiplyScalar(mult).add(controls.target)
+ controls.update();queue()
+}
+let binary
+async function loadModel(){
+ const data=window.inlineData?Uint8Array.from(atob(window.inlineData),c=>c.charCodeAt(0)):new Uint8Array(await (await fetch('guanyin.glb.gz')).arrayBuffer())
+ if(data[0]===31&&data[1]===139){
+  if(window.DecompressionStream)binary=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  else binary=gunzipSync(data).buffer
+ }else binary=data.buffer
+ if(new DataView(binary).getUint32(0,true)!==0x46546c67)throw Error('Invalid model data')
+ glb=new Blob([binary],{type:'model/gltf-binary'})
+ const result=await new GLTFLoader().parseAsync(binary,'')
+ model=result.scene
+ for(const node of model.children){
+  let layer=node.name;layers[layer]=node
+  node.traverse(obj=>{
+   if(!obj.isMesh)return
+   const orig=new T.MeshLambertMaterial({map:obj.material.map,vertexColors:true,side:T.DoubleSide})
+   orig.userData.ambient={value:0}
+   orig.onBeforeCompile=shader=>{
+    shader.uniforms.interior=orig.userData.ambient
+    shader.vertexShader='varying vec3 localPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPosition=position;')
+    shader.fragmentShader='varying vec3 localPosition; uniform float interior;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 p=localPosition;
+    vec2 wall=mix(vec2(9.6,6.73),vec2(8.96,6.15),smoothstep(8.0,11.,p.y));
+    float inside=(1.-smoothstep(-1.0,.3,max(abs(p.x)-wall.x,abs(p.z)-wall.y)))*smoothstep(.12,.89,p.y)*(1.-smoothstep(16.45,17.2,p.y));
+    float eave=max(smoothstep(4.25,6.68,p.y)*(1.-smoothstep(7.,7.39,p.y)),smoothstep(13.,15.5,p.y)*(1.-smoothstep(16.5,16.98,p.y)));
+    float backWall=(1.-smoothstep(-5.9,-4.9,p.z))*(1.-smoothstep(9.05,9.78,abs(p.x)))*smoothstep(.9,1.,p.y)*(1.-smoothstep(15.,16.,p.y))*smoothstep(.05,.95,dot(normalize(cameraPosition-vec3(0.,10.,0.)),vec3(0.,0.,1.)));
+    outgoingLight*=mix((1.-.939*max(inside,backWall))*(1.-eave*.245),1.,interior);
+    #include <opaque_fragment>`)
+   }
+   if(orig.map)orig.map.anisotropy=software?1:3
+   obj.castShadow=true;obj.receiveShadow=true
+   obj.userData.layer=layer
+
+   let clayMat=new T.MeshLambertMaterial({color:0xe2d6bd,vertexColors:true,side:T.DoubleSide})
+   clayMat.onBeforeCompile=shader=>shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb = vec3(0.12+color.a*0.85);')
+   obj.userData.original=orig;obj.userData.clay=clayMat;pieces.push(obj)
+  })
+ }
+ scene.add(model)
+ for(let [name,t] of Object.entries(names).reverse()){
+  const row=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;c.checked=true
+  c.onchange=()=>{layers[name].visible=c.checked;setLayer()}
+  row.append(c,t);$('parts').append(row)
+ }
+ resize()
+ select(location.hash.slice(1),true,false)
+ draw(performance.now())
+ body.dataset.ready='true'
+}
+// Build-time camera for the static, sliding comparison plate.
+if(new URLSearchParams(location.search).has('plate'))window.plate=(x,y,z,yaw,pitch,fov,width,height)=>{
+ const cam=new T.PerspectiveCamera(fov,width/height,.08,160)
+ cam.position.set(x,y,z)
+ cam.rotation.order='YXZ'
+ cam.rotation.set(pitch*deg,yaw*deg,0)
+ renderer.setPixelRatio(1);renderer.setSize(width,height,false)
+ renderer.render(scene,cam)
+ return canvas.toDataURL('image/webp',.97)
+}
+function panel(id){
+ for(let k of ['layers','sun']){
+  let p=$(k+'Panel')
+  let show=k===id&&p.hidden
+  $(k).setAttribute('aria-pressed',show)
+  p.hidden=!show
+ }
+}
+function message(t){
+ $('toast').textContent=t;$('toast').hidden=false
+ clearTimeout(message.timer);message.timer=setTimeout(()=>$('toast').hidden=true,2300)
+}
+function download(blob,file){
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('download').onclick=()=>{if(glb)download(glb,'独乐寺观音阁.glb');else message('模型正在载入')}
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await body.requestFullscreen()}
+ catch{body.classList.toggle('immersive')}
+}
+document.addEventListener('fullscreenchange',()=>$('full').setAttribute('aria-pressed',!!document.fullscreenElement))
+$('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);$('spin').onclick=()=>setSpin(!spinning)
+$('home').onclick=()=>{panel();select('all');Object.assign(settings,{az:-35,el:42,cloud:18});syncLight()}
+$('layers').onclick=()=>panel('layers');$('sun').onclick=()=>panel('sun')
+$$('.close').forEach(b=>b.onclick=()=>panel())
+$('labels').onclick=()=>{labels=!labels;setLayer()}
+$('showAll').onclick=()=>{for(let obj of Object.values(layers))obj.visible=true;setLayer()}
+$('cut').onclick=()=>{cut=!cut;setLayer()}
+$('clay').onclick=()=>{clay=!clay;setLayer()}
+$('spread').oninput=e=>{
+ const next=+e.target.value
+ if(family==='all'||family==='section'||family==='front'){
+  const diff=(next-spread)*.067
+  const dist=camera.position.clone().sub(controls.target)
+  controls.target.y+=diff
+  const ratio=(1+.0049*next)/(1+.0049*spread)
+  if(ortho){camera.zoom/=ratio;camera.updateProjectionMatrix()}
+  else dist.multiplyScalar(ratio)
+  camera.position.copy(controls.target).add(dist)
+  controls.update()
+ }
+ spread=next;setLayer()
+}
+$('offset').oninput=e=>{cuts[0].constant=+e.target.value;setLayer()}
+function syncLight(){
+ for(let [key,n] of Object.entries(settings)){$(key).value=n;$(key+'Val').textContent=n+(key==='cloud'?'%':'°')}
+ queue(true)
+}
+for(let key of Object.keys(settings))$(key).oninput=e=>{settings[key]=+e.target.value;syncLight()}
+$('defaultSun').onclick=()=>{Object.assign(settings,{az:-35,el:42,cloud:18});syncLight()}
+$$('#nav button').forEach(b=>b.onclick=()=>{panel();select(b.dataset.mode)})
+const photos=[
+ [2,'南面对照','EditQ','Avalokitesvara_Pavilion.jpg','by-sa','左右拖动分界线，比较台基、柱头与两道檐口。模型视角按照片估算，镜头畸变与前景遮挡会影响重合程度。','front'],
+ [8,'南面全景','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','全阁外观分作两层，平座以下还藏着一层。上、下檐之间的细长角柱在两侧都能看到。','front'],
+ [4,'东南望阁','Xin','Guanyin_Pavilion_of_Dule_Temple.JPG','by-sa','从东南侧看，歇山顶两端的山花收在檐口之内。下檐沿山面转折，檐角下悬有风铎。','top'],
+ [9,'上檐匾额','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','右列「觀音」，左列「之閣」。方匾向下微倾，匾的两侧可以看到出跳的铺作。模型以楷体重排匾文。','plaque'],
+ [24,'十一面观音','Patrick20242023','辽代十一面观音.jpg','by-sa','主像立于阁心，衣带从肩部垂至莲座。仰视可见楼层沿像身四周退让，留下贯穿三层的空井。','deity']
+]
+function photo(i){
+ let [n,t,author,file,lic,desc,mode]=photos[i]
+ $('photoArea').classList.toggle('compare',i===0);$('overlay').hidden=i!==0
+ $('swipe').value=50;$('overlay').style.setProperty('--split','50%')
+ $('real').src=window.inlinePhotos?.[n]||'photos/'+n+'.jpg';$('real').alt=t
+ $('photoName').textContent=t;$('description').textContent=desc
+ $('author').textContent=author+' · Wikimedia Commons';$('author').href='https://commons.wikimedia.org/wiki/File:'+file
+ $('license').textContent='CC '+lic.toUpperCase()+' 4.0';$('license').href='https://creativecommons.org/licenses/'+lic+'/4.0/'
+ $('match').onclick=()=>{$('album').close();select(mode)}
+ $$('#tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+$('swipe').oninput=e=>$('overlay').style.setProperty('--split',e.target.value+'%')
+photos.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[1];b.onclick=()=>photo(i);$('tabs').append(b)})
+$('photos').onclick=()=>{panel();setSpin(false);photo(({deity:4,plaque:3,top:2})[family]||0);$('album').showModal()}
+$('about').onclick=()=>{panel();setSpin(false);$('info').showModal()}
+$$('dialog').forEach(d=>{d.querySelector('.dismiss').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})})
+window.addEventListener('hashchange',()=>select(location.hash.slice(1),false,false))
+window.addEventListener('resize',resize)
+window.addEventListener('keydown',e=>{
+ if($$('dialog[open]').length||e.target.tagName==='INPUT'||!model)return
+ if(e.key==='Escape'){panel();body.classList.remove('immersive')}
+ if(e.key==='Home')$('home').click()
+ if(e.key==='+'||e.key==='=')zoom(.8)
+ if(e.key==='-')zoom(1.25)
+})
+async function init(){
+ landscape()
+ try{prepare();resize();syncLight();await loadModel()}
+ catch(e){console.error(e);$('loadText').textContent='三维视图暂不可用，可打开实景图录';body.dataset.ready='error'}
+}
+init()

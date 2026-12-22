@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>独乐寺观音阁 · 蓟州古建筑三维图录</title>
+<meta name="theme-color" content="#ebe9e0"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="land" aria-hidden="true"></canvas><canvas id="paper" hidden></canvas><div class="grain"></div>
+<main><canvas id="model" aria-label="独乐寺观音阁三维模型，拖动旋转，滚轮缩放，右键平移"></canvas><div id="pins"></div></main>
+<div id="loading" role="status"><img id="poster" src="poster.webp" alt=""><span id="loadText">正在载入观音阁</span></div>
+<header><div class="brand">
+<svg class="seal" viewBox="0 0 42 56" aria-label="獨樂"><path d="M1 5Q1 1 6 1L37 .8Q41 1 41 6L40.6 51Q41 55 36 55L5 54.6Q.8 55 1 50Z" fill="currentColor"/><path d="M5 4.8L37.4 4.6 37 51.2 4.8 51Z" fill="none" stroke="#fff7dd" stroke-width="1"/><path transform="translate(6 24) scale(.03 -.023)" fill="#fff7d8" d="M 556 288L 555 230L 484 225L 480 282ZM 707 297L 699 238L 623 233L 624 291ZM 622 175L 745 182Q 758 183 769 185.5Q 780 188 780 200Q 780 211 761 233L 775 302Q 776 305 777.5 310Q 779 315 779 321Q 779 336 765 345.5Q 751 355 732 355L 726 355L 624 348L 625 380Q 625 397 612 404Q 606 407 601 409L 841 422Q 841 345 835.5 259Q 830 173 821 100Q 817 70 813 45Q 813 46 813 47Q 813 51 803 71Q 793 91 778.5 115Q 764 139 748.5 158.5Q 733 178 719.5 178Q 706 178 693 169.5Q 680 161 680 150Q 680 142 687 132Q 697 121 701 115Q 664 106 620 98ZM 535 681L 543 589L 467 585L 460 676ZM 682 691L 676 595L 608 591L 601 685ZM 831 700L 820 602L 743 598L 749 694ZM 298 754L 298 747Q 298 734 289.5 714.5Q 281 695 268 675Q 255 655 244 640Q 235 628 235 625L 226 640Q 215 658 201 679.5Q 187 701 172.5 717Q 158 733 146 733Q 137 733 124 724Q 109 710 109 700.5Q 109 691 118 682Q 139 656 158 628Q 177 600 190 572Q 135 509 73 456Q 51 437 51 423Q 51 412 64 412Q 81 412 126.5 440.5Q 172 469 217 513Q 224 495 231.5 469Q 239 443 245 418Q 198 339 147 276Q 96 213 43 160Q 25 142 25 130Q 25 117 38 117Q 51 117 76 133.5Q 101 150 133.5 178.5Q 166 207 201.5 245Q 237 283 259 315Q 260 304 261 275Q 262 246 262 217Q 262 159 258.5 106.5Q 255 54 249 19Q 249 17 249 16Q 248 16 247.5 16.5Q 247 17 244 17Q 226 23 202 34.5Q 178 46 152 61Q 135 71 124 71Q 110 71 110 58Q 110 48 128.5 27Q 147 6 173 -16.5Q 199 -39 224.5 -55.5Q 250 -72 265 -72Q 279 -72 291 -62.5Q 303 -53 313 -33Q 320 -21 324 -0.5Q 328 20 330 61.5Q 332 103 332 175Q 332 290 319 369.5Q 306 449 290.5 497Q 275 545 266 562Q 294 591 319 625Q 344 659 359.5 684Q 375 709 375 715Q 375 727 363 740.5Q 351 754 337 763.5Q 323 773 314 773Q 298 773 298 754ZM 399 332Q 400 327 404 319Q 407 313 409.5 306Q 412 299 413 290L 420 223Q 421 218 421 214Q 421 210 421 205Q 421 201 421 196Q 421 191 420 185L 420 180Q 420 171 427.5 157.5Q 435 144 466 144Q 481 144 485 151.5Q 489 159 489 168L 555 172L 554 88Q 552 88 530.5 85Q 509 82 481 78.5Q 453 75 427.5 72.5Q 402 70 387 70L 381 70Q 363 70 363 58Q 363 53 370.5 40Q 378 27 391.5 15Q 405 3 421 3Q 428 3 457 8Q 486 13 530 21.5Q 574 30 627 42Q 680 54 730 67Q 740 49 747 32Q 755 12 769 12Q 774 12 784 16Q 794 20 804 28Q 810 33 812 40Q 806 6 798 -19L 795 -19Q 772 -12 743.5 -2.5Q 715 7 689 18Q 663 30 651 30Q 637 30 637 19Q 637 9 657 -10Q 677 -29 706 -49.5Q 735 -70 763.5 -85.5Q 792 -101 812 -101Q 839 -101 854 -78.5Q 869 -56 875.5 -29.5Q 882 -3 884 12Q 895 86 904.5 196.5Q 914 307 916 427Q 916 431 918.5 436Q 921 441 921 449Q 921 455 918.5 461.5Q 916 468 907 476Q 897 482 889 484Q 881 486 873 486L 867 486L 541 468L 548 475Q 557 484 564 494Q 569 500 569 509Q 569 525 561 532L 881 547Q 891 548 900.5 549.5Q 910 551 910 563Q 910 570 904.5 580Q 899 590 887 601L 903 703Q 904 707 907 712Q 910 717 910 724Q 910 733 897.5 747Q 885 761 865 761L 860 761L 452 735Q 404 748 387 748Q 371 748 371 736Q 371 729 382 711Q 386 703 387.5 694.5Q 389 686 390 677L 399 581Q 400 577 400 573.5Q 400 570 400 565Q 400 561 400 556.5Q 400 552 399 547L 399 541Q 399 523 410 514Q 421 505 433 503Q 445 501 450 501Q 464 501 468 508.5Q 472 516 472 525L 472 528L 492 530Q 488 510 450.5 459.5Q 413 409 346 341Q 331 326 331 315Q 331 303 343 303Q 345 303 360 310Q 374 315 399 332ZM 423 350Q 449 370 484 403L 547 406Q 546 404 546 402Q 546 400 548 393Q 556 377 556 353L 556 345L 471 339Q 449 346 436 348Q 428 349 423 350Z"/><path transform="translate(6 47) scale(.03 -.023)" fill="#fff7d8" d="M 590 206L 908 220Q 920 221 930 224.5Q 940 228 940 238Q 940 249 928.5 261.5Q 917 274 903 282.5Q 889 291 880 291Q 875 291 870 288Q 860 285 850 283Q 840 281 831 280L 532 266L 532 305Q 532 320 518.5 327.5Q 505 335 489.5 338.5Q 474 342 462 342Q 447 342 447 331Q 447 326 451 320Q 457 310 459 300.5Q 461 291 461 278L 461 264L 137 249L 124 249Q 114 249 106 250Q 98 251 88 254Q 85 255 82 255Q 71 255 71 244Q 71 239 73 237Q 79 217 92.5 201.5Q 106 186 134 186Q 139 186 144 186.5Q 149 187 156 187L 392 198Q 327 145 244 92Q 161 39 72 -1Q 58 -7 51 -14.5Q 44 -22 44 -29Q 44 -43 64 -43Q 71 -43 106.5 -32Q 142 -21 199 4.5Q 256 30 325.5 71.5Q 395 113 461 167L 461 17Q 461 -2 459.5 -16Q 458 -30 456 -45Q 455 -49 455 -56Q 455 -72 468.5 -82Q 482 -92 495.5 -96.5Q 509 -101 511 -101Q 532 -101 532 -73L 532 172Q 609 119 703 62.5Q 797 6 892 -29Q 908 -35 918 -35Q 931 -35 942 -25.5Q 953 -16 970 2Q 977 12 977 18Q 977 30 959 37Q 880 61 816.5 88Q 753 115 694.5 147Q 636 179 590 206ZM 552 501L 547 406L 437 399L 432 492ZM 559 643L 555 559L 430 550L 426 634ZM 267 453L 287 397Q 229 384 194 380Q 232 428 266 479.5Q 300 531 332 592Q 334 595 334.5 597.5Q 335 600 335 604Q 335 614 326.5 627Q 318 640 307 650Q 296 660 285.5 660Q 275 660 272 640Q 270 621 260 599.5Q 250 578 230 543Q 225 549 212.5 558Q 200 567 194 572Q 218 613 237.5 651Q 257 689 274 732Q 275 735 276.5 739Q 278 743 278 748Q 278 762 266 773Q 254 784 241 790.5Q 228 797 220 797Q 206 797 206 784Q 206 781 206.5 780.5Q 207 780 207 779Q 209 769 209 765Q 209 756 206 749Q 195 713 178.5 679Q 162 645 146 617L 148 614Q 143 618 141 619Q 133 626 125 626Q 115 626 102.5 612.5Q 90 599 90 589Q 90 579 108 563Q 125 548 148 529.5Q 171 511 196 485Q 183 463 161.5 434.5Q 140 406 119 375Q 113 375 103 378Q 98 379 91 379Q 78 379 78 367Q 78 362 79 358Q 82 348 89 336Q 97 325 105 318Q 115 308 130 308Q 143 308 169.5 313.5Q 196 319 232 327.5Q 268 336 301 345Q 301 344 301.5 336.5Q 302 329 304 320Q 306 312 310.5 306Q 315 300 326 300L 335 302Q 346 304 357.5 311Q 369 318 369 331Q 369 338 366 348Q 348 413 337 443Q 326 473 319 482Q 312 491 302 491L 294 489Q 285 487 275 481.5Q 265 476 265 464Q 265 460 267 453ZM 641 394L 635 394Q 623 394 623 384Q 623 384 623 384Q 623 384 622 384Q 616 396 610 403L 623 590Q 625 586 628 583Q 634 578 638 574Q 655 558 678.5 538.5Q 702 519 727 493Q 713 469 694 444Q 675 419 657 393Q 655 393 650.5 393Q 646 393 641 394ZM 439 342L 609 351Q 627 352 629 364Q 639 339 652 334Q 667 328 672 328Q 683 328 713 333.5Q 743 339 781 348Q 819 357 848 365Q 859 336 864 325.5Q 869 315 878.5 315Q 888 315 906 323.5Q 924 332 924 351Q 924 358 921 368Q 909 396 892.5 430Q 876 464 859 493Q 850 508 837 508Q 830 508 814.5 501.5Q 799 495 799 483Q 799 476 806 464Q 814 450 819.5 437Q 825 424 827 416Q 803 411 772.5 406.5Q 742 402 732 401Q 782 467 812.5 514Q 843 561 855 585Q 867 609 867 614Q 867 628 857.5 640Q 848 652 837 660.5Q 826 669 819 669Q 805 669 804 650Q 802 634 798.5 624.5Q 795 615 792 608Q 785 592 774.5 575Q 764 558 758 548Q 752 555 739 565.5Q 726 576 721 581Q 741 615 763.5 653.5Q 786 692 802 736Q 804 741 805 745.5Q 806 750 806 754Q 806 765 795 776.5Q 784 788 771 795Q 758 802 749 802Q 735 802 735 784Q 735 780 735.5 776.5Q 736 773 736 769Q 736 755 730.5 738Q 725 721 712 692.5Q 699 664 676 620Q 674 623 671 625Q 662 631 656 631Q 641 631 632 617Q 627 610 624 605L 627 643Q 628 646 631 651Q 634 656 634 664Q 634 678 619 691Q 604 704 586 704Q 584 704 581 703.5Q 578 703 575 703L 507 698Q 514 709 525.5 730Q 537 751 548 777Q 550 779 550 785Q 550 799 537 808.5Q 524 818 509.5 824Q 495 830 487 830Q 470 830 470 815L 470 812Q 471 808 471 805Q 471 802 471 799Q 471 786 463 758.5Q 455 731 432 692L 420 691Q 370 711 356 711Q 342 711 342 700Q 342 695 344.5 689.5Q 347 684 350 678Q 355 666 357 653Q 359 640 360 623L 370 412Q 371 402 371 393Q 371 384 371 373L 371 348Q 371 333 388 322.5Q 405 312 420 312Q 440 312 440 332L 440 334Z"/></svg>
+<div><h1>独乐寺观音阁</h1><p>天津 · 蓟州<span></span>辽 · 统和二年（984）</p></div>
+</div>
+<div id="tools"><button id="layers" aria-label="构件分层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>分层</span></button>
+<button id="sun" aria-label="日照"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16.4 12a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 0 1 8.8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6M17.4 17.4 19 19M5 19l1.6-1.6M17.4 6.6 19 5"/></svg><span>日照</span></button>
+<button id="labels" aria-label="标注"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4.7 15.3 4.7 9a7.3 7.3 0 0 1 14.6 0C19.3 15.3 12 22 12 22ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg><span>标注</span></button>
+<button id="photos" aria-label="实景"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4.5h18v15H3ZM3 16l5-5 4 4 3-3 6 5M17.3 9a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0"/></svg><span>实景</span></button>
+<button id="download" aria-label="下载模型" title="下载完整 GLB 模型"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>下载</span></button>
+<button id="full" title="全屏" aria-label="全屏"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div></header>
+<aside id="stack" class="glass">
+<button id="plus" aria-label="放大"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="minus" aria-label="缩小"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="spin" aria-label="自动环绕"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8C4 8 2 10 2 12c0 3 4.5 5.5 10 5.5S22 15 22 12 17.5 6.5 12 6.5M14.5 3.5l-3 3 3 3"/></svg></button><button id="home" aria-label="复位"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10V5h5M16 5h5v5M3 14v5h5m8 0h5v-5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg></button>
+</aside>
+<div id="orientation">
+<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="21.5" stroke-width=".7" stroke="currentColor" opacity=".56" fill="none"/><circle cx="32" cy="32" r="18" stroke-width="2.6" stroke="currentColor" stroke-dasharray=".8 3.91" opacity=".62" fill="none"/><path stroke="currentColor" d="M6 32h8m36 0h8M32 50v7"/>
+<g id="needle"><path d="M32 12 27 34 32 31 37 34Z" fill="#a03927"/><path d="M32 52 27 34 32 31 37 34Z" fill="currentColor"/><text x="32" y="8" fill="currentColor" text-anchor="middle" font-size="11.5">N</text></g></svg>
+<div id="scale"><span id="meters">5 m</span><i id="ticks"></i></div>
+</div>
+<footer><div id="options" class="glass" hidden></div><nav id="nav" class="glass" aria-label="预设视角">
+<button data-mode="all" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 9q7 0 10-6h2q3 6 10 6M3 9h18M6 9v4M18 9v4M3 13h18M1 16q3-.4 5-3m12 0q2 2.6 5 3H1M5 16v5m5-5v5m4-5v5m5-5v5M2 21h20"/></svg>全阁</button>
+<button data-mode="front"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9m14 12V9M9 21v-7h6v7M2 9h20M2 8q5-1 7-5h6q2 4 7 5M5 12h14"/></svg>立面</button>
+<button data-mode="section"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9m14 12V9M2 9h20L15 4H9L2 9Zm10-7v20m0-5 6-6m-5 10 6-6M5 14h7"/></svg>半剖</button>
+<button data-mode="joint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 21v-5h4v5m-9-5h14l2-4h-6l-1 2h-4l-1-2H3ZM6 12V8m12 4V8M2 4h5l1 2h8l1-2h5l-1 4H3ZM12 9v4M8 21h8"/></svg>斗栱</button>
+<button data-mode="plaque"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v13H3Zm3 3h12v7H6ZM7 3v3m10-3v3m-7 6h4"/></svg>匾额</button>
+<button data-mode="top"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16q4 1 10-11 6 12 10 11-3 3-10 3T2 16ZM9 5h6M5 18q5-5 7-12 2 7 7 12M12 6v12"/></svg>屋顶</button>
+<button data-mode="deity"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C6 19 6 13 12 3c6 10 6 16 0 18ZM8 13 3 8q0 12 9 13 9-1 9-13l-5 5M3 21h18"/></svg>观音</button>
+</nav><div id="hint"><span>拖动旋转</span><i></i><span>滚轮缩放</span><i></i><span>右键平移</span></div><div id="touch">单指旋转　·　双指缩放与平移</div></footer>
+<button id="about" aria-label="图录说明"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1Zm0 0v14"/></svg><span>图录说明</span></button>
+<div class="popup glass" id="layersPanel" hidden>
+<div class="head"><h2>构件分层</h2><button class="close" aria-label="关闭分层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<div id="parts"></div>
+<div class="row"><button id="showAll">显示全部</button><button id="clay">素模</button><button id="cut">半剖</button></div>
+<label id="offsetBox" hidden>剖切位置<input type="range" id="offset" min="-10" max="10" step="0.1" value=".7"><output id="offsetVal"></output></label>
+<label>层间展开<input id="spread" type="range" min="0" max="100" value="0"><output id="spreadVal">0%</output></label>
+</div>
+<div class="popup glass" id="sunPanel" hidden>
+<div class="head"><h2>日照</h2><button class="close" aria-label="关闭日照"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<div class="sky"><i id="orb"></i></div>
+<label>方位<input id="az" type="range" min="-180" max="180" value="-35"><output id="azVal"></output></label>
+<label>高度<input id="el" type="range" min="8" max="86" value="42"><output id="elVal"></output></label>
+<label>云量<input id="cloud" type="range" min="0" max="100" value="18"><output id="cloudVal"></output></label>
+<button id="defaultSun">恢复默认日照</button></div>
+<dialog id="album"><article>
+<div class="head"><h2>实景图录</h2><button class="dismiss" aria-label="关闭实景"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<div id="tabs"></div><div id="photoArea"><img id="real" alt=""><div id="overlay" hidden>
+<div id="sheet"><img src="photos/plate.webp" alt="用接近照片的仰视角度渲染的观音阁"></div>
+<div class="versus"><span>实景</span><span>模型</span></div><div id="seam"><span>‹　›</span></div>
+<input type="range" value="50" min="0" max="100" aria-label="拖动比较实景与模型" id="swipe">
+</div></div>
+<h3 id="photoName"></h3><p id="description"></p>
+<div class="credit"><div><a id="author" target="_blank" rel="noopener"></a>　<a id="license" target="_blank" rel="noopener"></a></div><button id="match">查看模型 ↗</button></div>
+</article></dialog>
+<dialog id="info"><article>
+<div class="head"><h2>独乐寺观音阁</h2><button class="dismiss" aria-label="关闭说明"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<p>天津蓟州独乐寺观音阁于辽统和二年（984）重建。阁高约 23 米，面阔五间，进深四间。下层的十八根外柱与十根内柱围成两圈，中间留出贯通三层的空井，容纳高约 16 米的十一面观音。</p>
+<h3>檐下看两层，阁内见三层</h3>
+<p>先看南立面，两道屋檐之间是带勾栏的平座。切换到「半剖」，能看到平座下方的暗层和斜撑。打开「分层」，拖动「层间展开」可分开查看台基、楼板、铺作和屋架。</p>
+<h3>形制与尺度</h3>
+<p>以现存外观为参考，底层柱网取 20.23 × 14.26 米，台基高 0.90 米。上层收分、分层标高、屋面举折、彩绘、门窗和背面构造按照片与构造关系推拟。模型中的北向采用建筑轴线北。</p>
+<p>斗栱按柱头、补间、转角等位置选取代表做法，实物的二十四种铺作未逐一复原。观音像的宝冠、衣纹、手势、莲座与藻井为示意。胁侍、壁画及院落陈设从略。模型用于建筑导览，不能作为修缮依据。</p>
+<h3>参考资料</h3>
+<ul><li><a target="_blank" href="https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion_1.jpg">独乐寺观音阁现场说明牌</a> · EditQ 摄</li>
+<li><a target="_blank" href="https://books.google.com/books?id=7teFyzEGj0UC&amp;q=独乐寺观音阁+14.26">《文物》1981 年 · 观音阁尺寸资料</a></li>
+<li><a target="_blank" href="https://books.google.com/books?id=QpUEAAAAMAAJ&amp;q=独乐寺观音阁">《天津古代建筑》</a> · 台基、月台及檐部</li>
+<li><a target="_blank" href="https://books.google.com/books?id=w7kyAQAAIAAJ&amp;q=独乐寺观音阁">《中国古代建筑史》第三卷</a> · 铺作与梁架</li>
+<li><a target="_blank" href="https://link.springer.com/rwe/10.1007/978-981-99-5009-6_10394">The Guanyin Pavilion of the Dule Temple</a></li></ul>
+<p>图录版式与交互参考 <a target="_blank" href="https://github.com/yoobright/shijia">佛宫寺释迦塔三维图录</a>。实景照片作者及许可见「实景」。<a href="NOTICE.txt" target="_blank">软件与字体许可</a></p>
+</article></dialog>
+<div id="toast" hidden></div><span hidden id="active"></span>
+<script src="view.js"></script></body></html>

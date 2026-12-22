@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>独乐寺观音阁 · 蓟州古建筑三维图录</title>
+<meta name="theme-color" content="#ebe9e0"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="land" aria-hidden="true"></canvas><canvas id="paper" hidden></canvas><div class="grain"></div>
+<main><canvas id="model" aria-label="独乐寺观音阁三维模型，拖动旋转，滚轮缩放，右键平移"></canvas><div id="pins"></div></main>
+<div id="loading" role="status"><img id="poster" src="poster.webp" alt=""><span id="loadText">正在载入观音阁</span></div>
+<header><div class="brand">
+<svg class="seal" viewBox="0 0 42 56" aria-label="獨樂"><path d="M1 5Q1 1 6 1L37 .8Q41 1 41 6L40.6 51Q41 55 36 55L5 54.6Q.8 55 1 50Z" fill="currentColor"/><path d="M5 4.8L37.4 4.6 37 51.2 4.8 51Z" fill="none" stroke="#fff7dd" stroke-width="1"/>{seal}</svg>
+<div><h1>独乐寺观音阁</h1><p>天津 · 蓟州<span></span>辽 · 统和二年（984）</p></div>
+</div>
+<div id="tools"><button id="layers" aria-label="构件分层">{layers}<span>分层</span></button>
+<button id="sun" aria-label="日照">{sun}<span>日照</span></button>
+<button id="labels" aria-label="标注">{labels}<span>标注</span></button>
+<button id="photos" aria-label="实景">{photos}<span>实景</span></button>
+<button id="download" aria-label="下载模型" title="下载完整 GLB 模型">{download}<span>下载</span></button>
+<button id="full" title="全屏" aria-label="全屏">{full}</button></div></header>
+<aside id="stack" class="glass">
+<button id="plus" aria-label="放大">{plus}</button><button id="minus" aria-label="缩小">{minus}</button><button id="spin" aria-label="自动环绕">{spin}</button><button id="home" aria-label="复位">{home}</button>
+</aside>
+<div id="orientation">
+<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="21.5" stroke-width=".7" stroke="currentColor" opacity=".56" fill="none"/><circle cx="32" cy="32" r="18" stroke-width="2.6" stroke="currentColor" stroke-dasharray=".8 3.91" opacity=".62" fill="none"/><path stroke="currentColor" d="M6 32h8m36 0h8M32 50v7"/>
+<g id="needle"><path d="M32 12 27 34 32 31 37 34Z" fill="#a03927"/><path d="M32 52 27 34 32 31 37 34Z" fill="currentColor"/><text x="32" y="8" fill="currentColor" text-anchor="middle" font-size="11.5">N</text></g></svg>
+<div id="scale"><span id="meters">5 m</span><i id="ticks"></i></div>
+</div>
+<footer><div id="options" class="glass" hidden></div><nav id="nav" class="glass" aria-label="预设视角">
+<button data-mode="all" aria-pressed="true">{all}全阁</button>
+<button data-mode="front">{front}立面</button>
+<button data-mode="section">{section}半剖</button>
+<button data-mode="joint">{joint}斗栱</button>
+<button data-mode="plaque">{plaque}匾额</button>
+<button data-mode="top">{top}屋顶</button>
+<button data-mode="deity">{deity}观音</button>
+</nav><div id="hint"><span>拖动旋转</span><i></i><span>滚轮缩放</span><i></i><span>右键平移</span></div><div id="touch">单指旋转　·　双指缩放与平移</div></footer>
+<button id="about" aria-label="图录说明">{about}<span>图录说明</span></button>
+<div class="popup glass" id="layersPanel" hidden>
+<div class="head"><h2>构件分层</h2><button class="close" aria-label="关闭分层">{close}</button></div>
+<div id="parts"></div>
+<div class="row"><button id="showAll">显示全部</button><button id="clay">素模</button><button id="cut">半剖</button></div>
+<label id="offsetBox" hidden>剖切位置<input type="range" id="offset" min="-10" max="10" step="0.1" value=".7"><output id="offsetVal"></output></label>
+<label>层间展开<input id="spread" type="range" min="0" max="100" value="0"><output id="spreadVal">0%</output></label>
+</div>
+<div class="popup glass" id="sunPanel" hidden>
+<div class="head"><h2>日照</h2><button class="close" aria-label="关闭日照">{close}</button></div>
+<div class="sky"><i id="orb"></i></div>
+<label>方位<input id="az" type="range" min="-180" max="180" value="-35"><output id="azVal"></output></label>
+<label>高度<input id="el" type="range" min="8" max="86" value="42"><output id="elVal"></output></label>
+<label>云量<input id="cloud" type="range" min="0" max="100" value="18"><output id="cloudVal"></output></label>
+<button id="defaultSun">恢复默认日照</button></div>
+<dialog id="album"><article>
+<div class="head"><h2>实景图录</h2><button class="dismiss" aria-label="关闭实景">{close}</button></div>
+<div id="tabs"></div><div id="photoArea"><img id="real" alt=""><div id="overlay" hidden>
+<div id="sheet"><img src="photos/plate.webp" alt="用接近照片的仰视角度渲染的观音阁"></div>
+<div class="versus"><span>实景</span><span>模型</span></div><div id="seam"><span>‹　›</span></div>
+<input type="range" value="50" min="0" max="100" aria-label="拖动比较实景与模型" id="swipe">
+</div></div>
+<h3 id="photoName"></h3><p id="description"></p>
+<div class="credit"><div><a id="author" target="_blank" rel="noopener"></a>　<a id="license" target="_blank" rel="noopener"></a></div><button id="match">查看模型 ↗</button></div>
+</article></dialog>
+<dialog id="info"><article>
+<div class="head"><h2>独乐寺观音阁</h2><button class="dismiss" aria-label="关闭说明">{close}</button></div>
+<p>天津蓟州独乐寺观音阁于辽统和二年（984）重建。阁高约 23 米，面阔五间，进深四间。下层的十八根外柱与十根内柱围成两圈，中间留出贯通三层的空井，容纳高约 16 米的十一面观音。</p>
+<h3>檐下看两层，阁内见三层</h3>
+<p>先看南立面，两道屋檐之间是带勾栏的平座。切换到「半剖」，能看到平座下方的暗层和斜撑。打开「分层」，拖动「层间展开」可分开查看台基、楼板、铺作和屋架。</p>
+<h3>形制与尺度</h3>
+<p>以现存外观为参考，底层柱网取 20.23 × 14.26 米，台基高 0.90 米。上层收分、分层标高、屋面举折、彩绘、门窗和背面构造按照片与构造关系推拟。模型中的北向采用建筑轴线北。</p>
+<p>斗栱按柱头、补间、转角等位置选取代表做法，实物的二十四种铺作未逐一复原。观音像的宝冠、衣纹、手势、莲座与藻井为示意。胁侍、壁画及院落陈设从略。模型用于建筑导览，不能作为修缮依据。</p>
+<h3>参考资料</h3>
+<ul><li><a target="_blank" href="https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion_1.jpg">独乐寺观音阁现场说明牌</a> · EditQ 摄</li>
+<li><a target="_blank" href="https://books.google.com/books?id=7teFyzEGj0UC&amp;q=独乐寺观音阁+14.26">《文物》1981 年 · 观音阁尺寸资料</a></li>
+<li><a target="_blank" href="https://books.google.com/books?id=QpUEAAAAMAAJ&amp;q=独乐寺观音阁">《天津古代建筑》</a> · 台基、月台及檐部</li>
+<li><a target="_blank" href="https://books.google.com/books?id=w7kyAQAAIAAJ&amp;q=独乐寺观音阁">《中国古代建筑史》第三卷</a> · 铺作与梁架</li>
+<li><a target="_blank" href="https://link.springer.com/rwe/10.1007/978-981-99-5009-6_10394">The Guanyin Pavilion of the Dule Temple</a></li></ul>
+<p>图录版式与交互参考 <a target="_blank" href="https://github.com/yoobright/shijia">佛宫寺释迦塔三维图录</a>。实景照片作者及许可见「实景」。<a href="NOTICE.txt" target="_blank">软件与字体许可</a></p>
+</article></dialog>
+<div id="toast" hidden></div><span hidden id="active"></span>
+<script src="view.js"></script></body></html>
