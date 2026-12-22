@@ -23,7 +23,7 @@ main{overflow:hidden}
 #poster{position:absolute;width:100%;height:100%;object-fit:contain}
 #loadText{position:absolute;bottom:6%;font:600 16px var(--serif);letter-spacing:.14em;color:#754638;display:flex;align-items:center;gap:12px}
 #loadText:before,#loadText:after{content:"";width:42px;height:1px;background:#90513d69}
-body[data-ready=true] #loading,body:not([data-ready=true]) :is(#stack,#orientation,footer,#labels,#layers,#sun,#download),body.immersive :is(.brand,#stack,footer,#orientation,#about,#tools button:not(#full)){display:none}
+body[data-ready=true] #loading,body:not([data-ready=true]) :is(#stack,#orientation,footer,#labels,#layers,#sun),body.immersive :is(.brand,#stack,footer,#orientation,#about,#tools button:not(#full)){display:none}
 header{position:absolute;left:var(--edge);right:var(--edge);top:calc(clamp(25px,4.35vh,56px) + var(--top));display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
 .brand,#tools,#orientation,nav,#options,#hint,.row,.head,.credit,#tabs{display:flex;align-items:center}
 .brand{gap:15px}
@@ -153,3 +153,8 @@ body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-fami
 @media(max-width:805px) and (min-width:721px){#orientation svg{width:36px}#about{right:15px}nav button{font-size:13px;gap:4px;padding-inline:5px}}
 @media(max-width:420px){body[data-family=beasts] #options button{padding-inline:clamp(3px,1.6vw,7px);letter-spacing:0}}
 @media(max-width:345px){body[data-family=beasts] #options button{font-size:11px;padding-inline:4px}}
+
+@media(max-width:560px){
+ body[data-family=joint] #options{width:min(95vw,408px);flex-wrap:wrap;gap:1px}
+ body[data-family=joint] #options button{flex:1 0 auto;padding:7px 2px;letter-spacing:0}
+}

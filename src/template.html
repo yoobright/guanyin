@@ -4,12 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>独乐寺观音阁 · 蓟州古建筑三维图录</title>
 <meta name="theme-color" content="#ebe9e0"><link rel="icon" href="data:,">
+<link rel="preload" href="guanyin.glb.gz" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="land" aria-hidden="true"></canvas><canvas id="paper" hidden></canvas><div class="grain"></div>
 <main><canvas id="model" aria-label="独乐寺观音阁三维模型，拖动旋转，滚轮缩放，右键平移"></canvas><div id="pins"></div></main>
-<div id="loading" role="status"><img id="poster" src="poster.webp" alt=""><span id="loadText">正在载入观音阁</span></div>
+<div id="loading" role="status"><img id="poster" fetchpriority="high" src="poster.webp" alt=""><span id="loadText">正在载入观音阁</span></div>
 <header><div class="brand">
 <svg class="seal" viewBox="0 0 42 56" aria-label="獨樂"><path d="M1 5Q1 1 6 1L37 .8Q41 1 41 6L40.6 51Q41 55 36 55L5 54.6Q.8 55 1 50Z" fill="currentColor"/><path d="M5 4.8L37.4 4.6 37 51.2 4.8 51Z" fill="none" stroke="#fff7dd" stroke-width="1"/>{seal}</svg>
 <div><h1>独乐寺观音阁</h1><p>天津 · 蓟州<span></span>辽 · 统和二年（984）</p></div>
@@ -18,7 +19,6 @@
 <button id="sun" aria-label="日照">{sun}<span>日照</span></button>
 <button id="labels" aria-label="标注">{labels}<span>标注</span></button>
 <button id="photos" aria-label="实景">{photos}<span>实景</span></button>
-<button id="download" aria-label="下载模型" title="下载完整 GLB 模型">{download}<span>下载</span></button>
 <button id="full" title="全屏" aria-label="全屏">{full}</button></div></header>
 <aside id="stack" class="glass">
 <button id="plus" aria-label="放大">{plus}</button><button id="minus" aria-label="缩小">{minus}</button><button id="spin" aria-label="自动环绕">{spin}</button><button id="home" aria-label="复位">{home}</button>
@@ -56,7 +56,7 @@
 <dialog id="album"><article>
 <div class="head"><h2>实景图录</h2><button class="dismiss" aria-label="关闭实景">{close}</button></div>
 <div id="tabs"></div><div id="photoArea"><img id="real" alt=""><div id="overlay" hidden>
-<div id="sheet"><img src="photos/plate.webp" alt="用接近照片的仰视角度渲染的观音阁"></div>
+<div id="sheet"><img data-src="photos/plate.webp" alt="用接近照片的仰视角度渲染的观音阁"></div>
 <div class="versus"><span>实景</span><span>模型</span></div><div id="seam"><span>‹　›</span></div>
 <input type="range" value="50" min="0" max="100" aria-label="拖动比较实景与模型" id="swipe">
 </div></div>
@@ -70,6 +70,8 @@
 <p>先看南立面，两道屋檐之间是带勾栏的平座。切换到「半剖」，能看到平座下方的暗层和斜撑。打开「分层」，拖动「层间展开」可分开查看台基、楼板、铺作和屋架。</p>
 <h3>从实景看匾额与角兽</h3>
 <p>三块匾额沿用原照中的笔迹、印记和木色。选中「角兽」后，点「实景」可以核对同一檐角的人像、蹲兽和套兽。南面按 2020 年照片表现，另用其他年份的照片核对轮廓与表面。匾额厚度、雕刻起伏、兽像背面及北面两角按可见形态推拟。</p>
+<h3>梁下与柱脚</h3>
+<p>在「斗栱」中查看上下檐的卷杀、昂嘴和斗耳，再切换至「檐柱」「柱础」或「撑柱」。点「实景」查看相应部位的照片。柱身的旧朱漆和栱端残彩取自实拍。同类构件复用局部纹理，柱头收分、斗口深浅和遮挡处的承托依照片推拟。</p>
 <h3>形制与尺度</h3>
 <p>以现存外观为参考，底层柱网取 20.23 × 14.26 米，台基高 0.90 米。上层收分、分层标高、屋面举折、彩绘、门窗和背面构造按照片与构造关系推拟。模型中的北向采用建筑轴线北。</p>
 <p>斗栱按柱头、补间、转角等位置选取代表做法，实物的二十四种铺作未逐一复原。观音像的宝冠、衣纹、手势、莲座与藻井为示意。胁侍、壁画及院落陈设从略。模型用于建筑导览，不能作为修缮依据。</p>

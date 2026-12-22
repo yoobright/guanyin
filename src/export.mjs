@@ -2,7 +2,6 @@ import {root} from './model.mjs'
 import * as T from 'three'
 import {execFileSync} from 'node:child_process'
 import fs from 'node:fs'
-import {gzipSync} from 'node:zlib'
 fs.mkdirSync('scratch',{recursive:true})
 const scene={asset:{version:'2.0',generator:'Dule Temple · architectural study'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],images:[],textures:[],buffers:[{}],bufferViews:[],accessors:[]}
 const sourceRows=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split('\n').slice(1)
@@ -10,7 +9,7 @@ const credits=Object.fromEntries(sourceRows.map(row=>{
  const [id,title,,,author,license,licenseURL,url]=row.split('\t')
  return [id.slice(4),{title,author,license,licenseURL,url}]
 }))
-const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],wadang:[9]}
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],wadang:[9],joint:[9],column:[14,8]}
 scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
@@ -21,7 +20,7 @@ function view(array,target){
 function access(a,n,t,normalized=false,range={}){
  return scene.accessors.push({bufferView:view(a,n===1?34963:34962),componentType:t,count:a.length/n,type:n===1?'SCALAR':'VEC'+n,...(normalized?{normalized}:{}),...range})-1
 }
-const field=['guanyin','juzu','pumen','ceramics','wadang']
+const field=Object.keys(sources)
 let tex={}
 for(let name of ['timber','wall','stone','tile','statue',...field]){
  let baseColorTexture
@@ -128,7 +127,8 @@ for(let layer of root.children){
   for(let j=a;j<b;j++){
    let base=(j-a)*4
    let factor=ao[j]/255
-   if(field.includes(g.name))factor=.67+factor*.33
+   if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
+   else if(field.includes(g.name))factor=.67+factor*.33
    if(g.name==='statue')factor=.42+factor*.58
    for(let k=0;k<3;k++){
     normal[base+k]=Math.round(norm[j*3+k]*127)
@@ -156,6 +156,5 @@ scene.buffers[0].byteLength=len
 const j=Buffer.from(JSON.stringify(scene)),jl=Math.ceil(j.length/4)*4
 let glb=Buffer.concat([Buffer.from(new Uint32Array([0x46546c67,2,28+jl+len,jl,0x4E4F534A]).buffer),j,Buffer.alloc(jl-j.length,32),Buffer.from(new Uint32Array([len,0x004E4942]).buffer),...bytes])
 fs.writeFileSync('独乐寺观音阁.glb',glb)
-let gz=gzipSync(glb,{level:6})
-console.log('GLB:',glb.length,'gzip:',gz.length)
-fs.writeFileSync('public/guanyin.glb.gz',gz)
+console.log('GLB:',glb.length)
+await import('./web-model.mjs')

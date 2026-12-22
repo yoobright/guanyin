@@ -1,6 +1,7 @@
 // Mist, successive washes of pigment, and broken outlines of the Jizhou hills.
 export function landscape(){
  const L=document.getElementById('land'),G=document.getElementById('paper')
+ if(L.width===Math.round(innerWidth*1.25)&&L.height===Math.round(innerHeight*1.25)&&G.width===384)return
  const W=L.width=Math.round(innerWidth*1.25),H=L.height=Math.round(innerHeight*1.25)
  const ctx=L.getContext('2d')
  let seed=984
@@ -35,6 +36,7 @@ export function landscape(){
    }
   }
  }
+ if(G.width===384)return
  G.width=384;G.height=384
  const p=G.getContext('2d'),pix=p.createImageData(384,384)
  for(let i=0;i<pix.data.length;i+=4){let k=255*random();pix.data.set([k,k,k,255],i)}

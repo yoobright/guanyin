@@ -1,6 +1,5 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-from hashlib import sha256
 import time,sys
 offline='--offline' in sys.argv
 use_mobile='--mobile' in sys.argv
@@ -9,8 +8,10 @@ Path('scratch').mkdir(exist_ok=True)
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     w,h=(390,844) if use_mobile else (1080,740)
-    p=b.new_page(viewport={'width':w,'height':h},has_touch=use_mobile, is_mobile=use_mobile,accept_downloads=True)
+    p=b.new_page(viewport={'width':w,'height':h},has_touch=use_mobile, is_mobile=use_mobile)
     errors=[]
+    requests=[]
+    p.on('request',lambda r:requests.append(r.url.split('/')[-1]) if r.url.startswith('http') else None)
     p.on('pageerror',lambda e: errors.append(e.stack))
     p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     if offline:p.context.set_offline(True)
@@ -22,17 +23,19 @@ with sync_playwright() as pw:
     p.wait_for_selector('body[data-ready="true"]',timeout=90000)
     print('ready','offline HTML' if offline else base,time.monotonic()-t,flush=True)
     p.screenshot(path='scratch/verify-'+str(w)+'.png')
-    with p.expect_download() as dl:p.click('#download')
-    assert sha256(dl.value.path().read_bytes()).digest()==sha256(Path('独乐寺观音阁.glb').read_bytes()).digest()
-    print('download ok',flush=True)
+    assert p.locator('#download, [download]').count()==0
+    assert '下载' not in p.locator('body').inner_text()
+    assert not any(u.startswith(('plate.webp','ornaments.glb','wood.glb','boards.glb','statue.glb')) for u in requests)
+    if not offline:assert requests.count('guanyin.glb.gz')==1,requests
+    print('overview ok, requests',requests,flush=True)
     p.click('#photos')
-    assert p.locator('#tabs button').count()==13
+    assert p.locator('#tabs button').count()==17
     for i in range(p.locator('#tabs button').count()):
         p.locator('#tabs button').nth(i).click()
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
         if i==0:
             p.locator('#swipe').fill('64')
-            assert p.eval_on_selector('#sheet img','img=>img.naturalWidth')>0
+            p.wait_for_function('document.querySelector("#sheet img").naturalWidth>0')
             p.screenshot(path='scratch/check-photo-'+str(w)+'.png')
     p.locator('#album .dismiss').click()
     p.click('#about');p.locator('#info .dismiss').click()
@@ -52,6 +55,18 @@ with sync_playwright() as pw:
         p.click('[data-mode="'+mode+'"]')
         p.wait_for_selector('body[data-family="'+mode+'"]')
         if mode=='front':p.locator('#options button').nth(1).click()
+        key={'section':'statue','joint':'wood','beasts':'ornaments','plaque':'boards'}.get(mode)
+        if key:p.wait_for_function('key=>document.body.dataset[key]==="ready"',arg=key,timeout=50000)
+        if mode=='joint':
+            options=p.locator('#options button')
+            assert options.all_inner_texts()==['上檐柱头','东南转角','下檐铺作','平座','檐柱','柱础','撑柱']
+            assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
+            for i,title in enumerate(['上檐铺作','檐角撑柱','下檐与柱','南面对照','下檐与柱','门侧柱脚','檐角撑柱']):
+                options.nth(i).click()
+                p.click('#photos')
+                assert p.inner_text('#photoName')==title
+                p.locator('#album .dismiss').click()
+            print('timber views ok',flush=True)
         if mode in ['plaque','beasts']:
             options=p.locator('#options button')
             expected=['上檐匾额','下檐匾额','内匾'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽']
@@ -71,6 +86,10 @@ with sync_playwright() as pw:
         p.wait_for_function('t=>document.querySelector("#needle").getAttribute("transform")!=t',arg=start)
         p.mouse.wheel(0,-50)
     p.click('#home')
+    if offline:assert not requests,requests
+    else:
+        for key in ['guanyin','wood','statue','boards','ornaments']:
+            assert requests.count(key+'.glb.gz')==1,requests
     print('navigation ok, errors:',errors,flush=True)
     b.close()
     assert not errors

@@ -24,8 +24,28 @@ export function bracket(T, kind, position, palette) {
   const crossTone = upper || deck ? faded : wood;
   const mainTone = upper || deck ? wood : faded;
 
+  // 近看匾额两侧，斗上残蓝，栱面带绿灰，卷头下沿多露木。
+  // 颜色按构件剖面的内外缘过渡，同一块木料保持连续。
+  const colours = new Map();
+  function tint(source, target, weight) {
+    const m=source.clone();
+    m.color.lerp(target.color,weight);
+    m.userData.tex='timber';
+    return m;
+  }
+  const ash=tint(faded,teal,.46), blue=tint(bluegrey,teal,.35);
+  const wash=tint(teal,wood,.36), pale=tint(faded,end,.5);
   // The individual solids below have their local grain along X; dou use Y for the cut stack.
   function add(frame, name, geom, material, x, y, z, angle=0) {
+    if (geom.attributes.color) {
+      if (!colours.has(material)) {
+        const m=material.clone();
+        m.vertexColors=true;
+        m.userData.tex='timber';
+        colours.set(material,m);
+      }
+      material=colours.get(material);
+    }
     const part = new T.Mesh(geom, material);
     part.name = name;
     part.position.set(x, y, z);
@@ -36,71 +56,109 @@ export function bracket(T, kind, position, palette) {
   function box(frame, name, x,y,z, w,t,d, material, angle=0) {
     return add(frame, name, new T.BoxGeometry(w,t,d),material,x,y,z,angle);
   }
-  function buffer(p, uv, indices) {
+  function buffer(p, uv, indices, colors) {
     const g = new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    if(colors) g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     g.setIndex(indices);
     g.computeVertexNormals();
     return g;
   }
   // Draw an XY profile with crisp end grain, then close each side along Z.
-  function shape(points, depth) {
+  function shape(points, depth, bevel=0) {
     const pts=points.map(a=>new T.Vector2(...a));
     if (T.ShapeUtils.isClockWise(pts)) pts.reverse();
     const tri=T.ShapeUtils.triangulateShape(pts,[]), n=pts.length;
-    const p=[],uv=[],idx=[],d=depth/2;
-    for (const z of [d,-d]) for (const a of pts) {
-      p.push(a.x,a.y,z); uv.push(a.x,a.y);
+    const p=[],uv=[],idx=[],colors=[],d=depth/2;
+    const low=Math.min(...pts.map(a=>a.y)), high=Math.max(...pts.map(a=>a.y));
+    // 沿两侧外棱刨去几毫米。斜切交点限制在短边内，保留卷杀的折面。
+    const inner=pts.map((v,i)=>{
+      if (!bevel) return v;
+      const a=v.clone().sub(pts[(i+n-1)%n]).normalize();
+      const b=pts[(i+1)%n].clone().sub(v).normalize();
+      const scale=bevel/Math.max(.59,1+a.dot(b));
+      return new T.Vector2(v.x-(a.y+b.y)*scale,v.y+(a.x+b.x)*scale);
+    });
+    function vertex(a,z,k) {
+      p.push(a.x,a.y,z); uv.push(a.y+z*.69,a.x);
+      const f=(a.y-low)/(high-low);
+      const patina=.78+f*.25+.035*Math.cos(13*a.x+7*z);
+      colors.push(k*patina*(1.075-.09*f),k*patina,k*patina*(.84+.16*f));
     }
+    for (const z of [d,-d]) for (const v of inner) vertex(v,z,1);
     for (const [a,b,c] of tri) idx.push(a,b,c,n+a,n+c,n+b);
+    function strip(A,z1,B,z2,i,j,tone) {
+      const o=p.length/3;
+      vertex(A[i],z1,tone);vertex(B[i],z2,tone);
+      vertex(B[j],z2,tone);vertex(A[j],z1,tone);
+      idx.push(o,o+1,o+2,o,o+2,o+3);
+    }
     for (let i=0;i<n;i++) {
-      const a=pts[i], c=pts[(i+1)%n], j=p.length/3;
-      p.push(a.x,a.y,d, a.x,a.y,-d, c.x,c.y,-d, c.x,c.y,d);
-      const dist=a.distanceTo(c);
-      uv.push(0,0,0,depth,dist,depth,dist,0);
-      idx.push(j,j+1,j+2,j,j+2,j+3);
+      const j=(i+1)%n, a=pts[i], b=pts[j];
+      const cut=Math.abs(b.y-a.y)>.74*a.distanceTo(b);
+      const e=d-bevel;
+      strip(pts,e,pts,-e,i,j,cut?1.21:.91);
+      if (bevel) {
+        strip(inner,d,pts,e,i,j,1.13);
+        strip(pts,-e,inner,-d,i,j,1.13);
+      }
     }
-    return buffer(p,uv,idx);
+    return buffer(p,uv,idx,colors);
   }
-  // 栌斗、散斗、交互斗，斗底收涩，斗腰有一道耳下槽。
-  function bowl(frame,x,y,z,w,t,d=w,style='edge') {
+
+  // 斗欹收分后转入竖直斗平，耳下留一道窄腰。单向斗只开顺承木的槽。
+  // 交叉处用四耳，散斗两耳夹住横栱，外挑华栱下的斗沿另一方向开口。
+  function bowl(frame,x,y,z,w,t,d=w,style='edge',slot='x',angle=0) {
     const big=style==='root', central=style==='core';
-    const rows=big ? [[.64,0],[.94,.53],[.94,.61],[1,.62],[1,1]] :
-      [[.66,0],[.98,.61],[1,1]];
-    const p=[],uv=[],idx=[];
-    const pt=(i,s)=>[[-1,-1],[-1,1],[1,1],[1,-1]][i].map(q=>q*s*.5);
-    function ring(i,j) {
-      const [s,f]=rows[j], [a,c]=pt(i,s);
-      return [a*w,t*f,c*d];
-    }
-    function face(a,b,c,d) {
+    const mat=big ? (middle?wood:bluegrey) : central ? blue : teal;
+    const rows=big ? [[.61,0,.72],[.91,.54,.97],[.91,.63,.64],[1,.67,1.06],[1,1,.92]] :
+      [[.68,0,.74],[.94,.60,1.08],[.94,.71,.69],[1,.75,1.08],[1,1,.95]];
+    const p=[],uv=[],idx=[],colors=[];
+    function face(a,b,c,d,tone=1) {
       const i=p.length/3;
-      p.push(...a,...b,...c,...d);
-      uv.push(0,0,w,0,w,t,0,t);
+      for(const q of [a,b,c,d]) {
+        p.push(q[0],q[1],q[2]);uv.push(q[0]+q[2]*.69,q[1]);
+        const k=tone*(q[3]??1);
+        colors.push(k*1.04,k*.99,k*1.07);
+      }
       idx.push(i,i+1,i+2,i,i+2,i+3);
     }
-    for (let i=0;i<4;i++) for(let j=1;j<rows.length;j++) {
-      const k=(i+1)%4;
-      face(ring(i,j-1),ring(k,j-1),ring(k,j),ring(i,j));
+    const rect=(u,v,X,Z,height,k=1)=>[[u,height,v,k],[u,height,Z,k],[X,height,Z,k],[X,height,v,k]];
+    let last;
+    for(const [scale,f,k] of rows) {
+      const X=w*scale*.5, Z=d*scale*.5;
+      const next=rect(-X,-Z,X,Z,f*t,k);
+      if(last) for(let i=0;i<4;i++) {
+        const j=(i+1)%4;
+        face(last[i],last[j],next[j],next[i],f===.71||f===.63?.74:1);
+      }
+      else face(...next.slice().reverse());
+      last=next;
     }
-    face(...[3,2,1,0].map(i=>ring(i,0)));
-    face(...[0,1,2,3].map(i=>ring(i,rows.length-1)));
-    const mat = big ? (middle?wood:bluegrey) : central ? bluegrey : teal;
-    add(frame, big?'栌斗':central?'交互斗':'散斗',buffer(p,uv,idx),mat,x,y,z);
-    if (big) {
-      const a=(w-b)*.25, c=(d-b)*.25;
-      for (const sx of [-1,1]) for (const sz of [-1,1])
-        box(frame,'斗耳',x+sx*(w*.5-a),y+t+.030,z+sz*(d*.5-c),2*a,.063,2*c,mat);
-    } else if (central) {
-      const a=(w-b)*.25;
-      for (const s of [-1,1])
-        box(frame,'斗耳',x+s*(w*.5-a),y+t+.018,z,a*2,.040,d,mat);
+    face(...last,.74);
+    // 耳底与斗口共面，省掉隐蔽底面。槽宽留装配余量。
+    const gap=(b+.008)*.5, X=w*.5, Z=d*.5;
+    const earH=big?.062:central?.036:.027;
+    const across=(s,lim)=>s<0?[-lim,-gap]:s>0?[gap,lim]:[-lim,lim];
+    // 撩檐枋比栱宽，最上层直接平承，保持和枋底同一标高。
+    const capped=y+t>=course(count+1)-.0001;
+    for (const i of capped?[]:slot==='x'?[0]:[-1,1]) for(const j of slot==='z'?[0]:[-1,1]) {
+      const [x1,x2]=across(i,X), [z1,z2]=across(j,Z);
+      const bottom=rect(x1,z1,x2,z2,t,.89);
+      const top=rect(x1+.002,z1+.002,x2-.002,z2-.002,t+earH,1.08);
+      for(let a=0;a<4;a++) {
+        const b=(a+1)%4;
+        face(bottom[a],bottom[b],top[b],top[a]);
+      }
+      face(...top,1.02);
     }
+    const geom=buffer(p,uv,idx,colors);
+    add(frame, big?'栌斗':central?'交互斗':'散斗',geom,mat,x,y,z,angle);
   }
   function roll(l,r,y,v=.68) {
     // Four cuts in the roll converge to the flat soffit, as on the exposed ends.
-    const run=Math.min(.94*y,(r-l)*.31), a=y*v;
+    const run=Math.min(1.13*y,(r-l)*.325), a=y*v;
     const right=[
       [r, y], [r, a*.69], [r-.074*run, a*.39],
       [r-.271*run, a*.16], [r-.582*run, a*.035], [r-run,0]
@@ -109,26 +167,40 @@ export function bracket(T, kind, position, palette) {
   }
   function arm(frame,name,z,y,length,depth,material,{x=0,t=h,tilt=0,endBlocks=true,top=y+rise}={}) {
     const half = length/2;
-    add(frame,name,shape(roll(-half,half,t),depth),material,x,y,z,tilt);
-    // 淡色的随栱线与卷头遗彩，借用上层明间照片可见的轮廓。
-    if (!corner && !tilt && z>0 && !middle) {
-      const border=[[-half+.021,t*.81],[-half+.039,t*.49],[-half+.078,t*.32],
-                    [-half+.140,t*.242],[-half+.225,t*.2],[-half+.25,t*.15],
-                    [-half+.128,t*.174],[-half+.051,t*.277],[-half+.017,t*.471]];
-      const stroke=[[-half+.073,t*.70],[-half+.103,t*.656],[-.164,t*.621],
-                    [-.184,t*.565],[-half+.106,t*.573],[-half+.082,t*.606]];
-      for (const side of [-1,1]) {
-        const paint=(vertices,col)=>
-          add(frame,'彩线',shape(vertices.map(([a,b])=>[a*side,b]),.005),col,x,y,z+depth/2+.001);
-        paint(border,wood);
-        if (name!=='慢栱') paint(stroke,teal);
+    const visible=z>0 && kind!=='inner';
+    const tone=visible && name!=='慢栱' ? (name==='令栱'?faded:ash) : material;
+    // 正交两面各用一根栱接至斜出角华栱，去掉两段重合的卷头。
+    const extend=corner && z>.71 && name!=='抹角栱';
+    const side=frame===group?1:-1, cap=z+.137;
+    const left=extend && side<0 ? -cap : -half;
+    const right=extend && side>0 ? cap : half;
+    add(frame,extend?'角'+name:name,shape(roll(left,right,t),depth,visible?.006:0),tone,x,y,z,tilt);
+    // 只残存一笔顺卷头走向的褪色边线，贴合木料表面，卷尾渐收。
+    if (visible && !tilt && name!=='慢栱') {
+      for (const s of [-1,1]) {
+        if (extend && s===side) continue;
+        const p=[],uv=[],idx=[],colors=[];
+        for (const [i,[u,v,width]] of [[.092,.69,0],[.147,.625,.014],[.32,.57,.019],[.61,.549,.012],[.775,.534,0]].entries()) {
+          for (const sign of width?[-1,1]:[0]) {
+            const a=s*half*(1-u), c=t*v+sign*width*.5;
+            p.push(a,c,0);uv.push(a,c);
+            const k=[1.25,.92,.77,1.06,1.26][i];
+            colors.push(k,k,k);
+          }
+        }
+        for(const [a,b,c] of [[0,1,2],[1,3,2],[2,3,4],[3,5,4],[4,5,6],[5,7,6]])
+          idx.push(a,s>0?c:b,s>0?b:c);
+        add(frame,'随栱残彩',buffer(p,uv,idx,colors),wash,x,y,z+depth/2+.001);
       }
     }
     if (endBlocks) {
+      if (extend && z>1.14) {
+        bowl(frame,side*(half+cap)*.5,y+t,z,small,top-y-t,small*.93);
+      }
       const offset=(length-small)*.50;
       for (const side of [-1,1]) {
         const u=side*offset;
-        bowl(frame,x+u*Math.cos(tilt),y+t,z-u*Math.sin(tilt),small,top-y-t,small*.93);
+        bowl(frame,x+u*Math.cos(tilt),y+t,z-u*Math.sin(tilt),small,top-y-t,small*.93,'edge','x',tilt);
       }
     }
   }
@@ -147,7 +219,7 @@ export function bracket(T, kind, position, palette) {
     box(group,'柱首',0,skip*rise-.057,0,.37,.115,.31,faded);
   }
   const rootW = (middle ? .418 : corner ? .542 : .494) * (deck?.94:1);
-  bowl(group,0,skip*rise,0,rootW,start,rootW,'root');
+  bowl(group,0,skip*rise,0,rootW,start,rootW,'root','cross');
 
   // Normal to the wall, or the corresponding 45-degree route to the hip purlin.
   function cantilever(frame, diagonal=false) {
@@ -165,12 +237,12 @@ export function bracket(T, kind, position, palette) {
       }
     }
     const go = (name,profile,material,width=thickness) =>
-      add(frame,name,shape(profile,width),material,0,0,0,axial);
+      add(frame,name,shape(profile,width,name==='昂嘴'||name==='耍头'?.005:0),material,0,0,0,axial);
     // 华栱上第一、三跳偷心，上檐后二跳改用下昂。
     for(let i=1;i<=count;i++) {
       const y=course(i-1), z=i*stride, isAng=angled && i>2;
       const t=isAng?h*.95:h;
-      const tip=z+(isAng?.229:wind);
+      const tip=z+(isAng?(diagonal?.316:.254):wind);
       let lowerFace=y;
       if (isAng) {
         const back=1.18;
@@ -186,17 +258,19 @@ export function bracket(T, kind, position, palette) {
         ];
         go(i===3?'第一下昂':'第二下昂',p,mainTone);
         const piece=[
-          [edge,line(edge)],[tip-.062,line(tip-.062)-.014],[tip,line(tip)-.008],
-          [tip-.003,line(tip)+.064],[z+.118,line(z+.118)+t],
-          [edge,line(edge)+t]
+          [edge,line(edge)],[tip-.056,line(tip-.056)-.013],
+          [tip-.009,line(tip)-.010],[tip,line(tip)+.006],
+          [tip-.011,line(tip)+.042],[z+.139,line(z+.139)+t-.037],
+          [z+.119,line(z+.119)+t],[edge,line(edge)+t]
         ];
-        go('昂嘴',piece,end);
+        go('昂嘴',piece,pale);
       } else {
         const tail=diagonal?-.25:middle?-.40:-(i===1?.58:i===2?.98:1.05);
         go(diagonal?'角华栱':'华栱',roll(tail,tip,t).map(([u,v])=>[u,y+v]),i%2?mainTone:wood);
       }
       const seat=lowerFace+t-(isAng?.02:0);
-      bowl(frame,0,seat,z,small,course(i)-seat,small,'core');
+      const transverse=!diagonal && (i===count || deck || i===2 && count===4);
+      bowl(frame,0,seat,z,small,course(i)-seat,small,'core',transverse?'cross':'z');
       if (!diagonal) {
         if (i===count) {
           const last=middle&&upper ? '瓜子栱':'令栱';
@@ -206,10 +280,10 @@ export function bracket(T, kind, position, palette) {
         }
       }
     }
-    const y=course(count)+.015, tip=depth+(deck?.185:.26), tail=diagonal?0:-.32;
+    const y=course(count)+(diagonal?0:.015), tip=depth+(deck?.185:.26), tail=diagonal?0:-.32;
     if (lower || angled) {
       go('耍头',[
-        [tail,y+.012],[tip-.147,y+.012],[tip-.043,y-.052],
+        [tail,y],[tip-.147,y],[tip-.043,y-.052],
         [tip,y-.041],[tip-.017,y+h*.594],[tip-.104,y+h*.91],[tail,y+h*.91]
       ],faded,thickness*.965);
     } else {
@@ -217,7 +291,8 @@ export function bracket(T, kind, position, palette) {
     }
     // The top of the last dou lies flush against the continuous purlin.
     const top=course(count+1);
-    bowl(frame,0,y+h*.89,depth,small,top-y-h*.89,small,'edge');
+    const seat=y+h*(lower || angled ? .91 : .923);
+    bowl(frame,0,seat,depth,small,top-seat,small,'edge','x',diagonal?Math.PI/4:0);
   }
   if (!corner) {
     cantilever(group);
@@ -233,17 +308,6 @@ export function bracket(T, kind, position, palette) {
       const z=.055+.246*i;
       arm(hip,'抹角栱',z,course(i)+.014,1.59+.37*i,b*.91,wood,
           {t:h-.022,top:course(i+1)});
-    }
-    for (const i of (count===4?[2,count]:[count-1,count])) {
-      const z=i*reach, y=course(i);
-      for (const frame of [group,east]) {
-        const l=(i===count?.54:.48),r=z+.165,t=h*.956;
-        const s=frame===group?1:-1;
-        const corners=roll(l,r,t).map(([x,y])=>[s*x,y]);
-        add(frame,'角令栱',shape(corners,b*.965),crossTone,0,y+.006,z);
-        if (r-l>.86)
-          bowl(frame,s*(l+r)*.5,y+t+.006,z,small,course(i+1)-y-t-.006,small*.92);
-      }
     }
   }
   return group;

@@ -1,13 +1,12 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
-import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {gunzipSync} from 'fflate'
+import {readPack,materials} from './packs.js'
 import {landscape} from './landscape.js'
 const $=id=>document.getElementById(id),$$=q=>[...document.querySelectorAll(q)]
 const v=(x,y,z)=>new T.Vector3(x,y,z),deg=Math.PI/180
 const canvas=$('model'),body=document.body
-let glb,renderer,camera,model,controls,scene,shadow,sun,sky,fill
-const pieces=[],layers={},cuts=[new T.Plane(v(0,0,-1),.65)]
+let renderer,camera,model,controls,scene,shadow,sun,sky,fill
+const detailStatus={},pieces=[],layers={},cuts=[new T.Plane(v(0,0,-1),.65)]
 const names={base:'台基与月台',hall:'下层柱网',skirt:'下檐瓦作',mezzanine:'暗层与斜撑',gallery:'平座与勾栏',upper:'上层与铺作',roof:'屋架与歇山顶',statue:'十一面观音'}
 const modes={
  all:['全阁',24,7,39.85,[0,9.5,.7],37.5],
@@ -18,7 +17,10 @@ const modes={
  section:['正剖',0,4,35.6,[0,10.82,0],34],
  oblique:['斜剖',26,11,38,[0,10.3,0],37],
  well:['空井俯视',12,73,20.5,[0,7,0],28],
- joint:['上檐柱头',19,-12,4.6,[6.1,14.4,7.92],6.25],
+ joint:['上檐柱头',25,-14,4.45,[6.31,14.59,7.78],5.38],
+ pillar:['檐柱',21,-4,6.81,[6.725,3.15,7.27],4.34],
+ foot:['柱础',26,-6,1.56,[6.725,1.24,7.26],1.98],
+ post:['撑柱',32,-9,2.24,[11.74,6.88,8.82],2.79],
  corner:['东南转角',42,-14,6.4,[10.36,14.56,7.66],7.7],
  lower:['下檐铺作',-17,-11,5.3,[6.79,5.99,8.02],6.7],
  deck:['平座',18,-4.5,6.7,[3.63,10.52,8.02],9.4],
@@ -39,7 +41,7 @@ const modes={
  face:['面部',9,-4,5.7,[0,14.24,.27],5.9],
  lotus:['莲座',20,7,5.79,[0,2.58,.17],8.7]
 }
-const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
+const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck','pillar','foot','post'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
 let active='all',family='all',clay=false,cut=false,spread=0,labels=false,spinning=false
 let software=false,request=0,anim=null,dirty=true,lighting=true,prev=0,ortho=false
 const settings={az:-35,el:42,cloud:18}
@@ -57,18 +59,18 @@ function updateLight(){
  $('orb').style.left=50+az/4+'%';$('orb').style.bottom=el+'%'
 }
 function prepare(){
- renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:new URLSearchParams(location.search).has('plate'),powerPreference:'high-performance'})
  const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
  software=!!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
  renderer.localClippingEnabled=true
  renderer.setClearColor(0,0)
  renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(26,1,.055,450)
  controls=new OrbitControls(camera,canvas)
- controls.enableDamping=true;controls.dampingFactor=.13
+ controls.enableDamping=!software;controls.dampingFactor=.13
  controls.rotateSpeed=.66;controls.zoomSpeed=1.06
  controls.minDistance=.56;controls.maxDistance=320
  controls.maxPolarAngle=2.36
@@ -172,8 +174,9 @@ function select(key,instant=false,history=true){
  while(dir.theta-start.theta>Math.PI)dir.theta-=Math.PI*2
  while(dir.theta-start.theta< -Math.PI)dir.theta+=Math.PI*2
  anim={start,goal,dir,p:controls.target.clone(),when:performance.now(),duration:instant||software||matchMedia('(prefers-reduced-motion: reduce)').matches?0:760}
- queue(true)
+ queue()
 }
+let lastShadows=''
 function setLayer(){
  $('cut').setAttribute('aria-pressed',cut);$('clay').setAttribute('aria-pressed',clay)
  $('labels').setAttribute('aria-pressed',labels);$('offsetBox').hidden=!cut
@@ -191,7 +194,9 @@ function setLayer(){
   scene.getObjectByName('contact').visible=layers.base?.visible&&!cut
   shadow.visible=layers.base?.visible
  }
- updateLabels();queue(true)
+ const signature=[family==='section',cut,cuts[0].constant,spread,clay,Object.values(layers).map(x=>+x.visible).join('')].join('/')
+ updateLabels();queue(lastShadows!==signature)
+ lastShadows=signature
 }
 function draw(time){
  request=0
@@ -210,6 +215,7 @@ function draw(time){
  if(lighting){
   updateLight();lighting=false;renderer.shadowMap.needsUpdate=true
  }
+ if(!anim)updateDetail()
  renderer.render(scene,camera)
  const unit=innerHeight/currentSpan()
  const length=[.05,.1,.2,.5,1,2,5,10,20,50].filter(n=>n*unit<103).pop()||.05
@@ -225,6 +231,7 @@ const features=[
  ['角兽','roof',12.68,17.5,9.68,'beasts',1],
  ['平座','gallery',9.14,11,8.48,'deck',1],
  ['下檐铺作','hall',-6.85,6.46,8.46,'lower',-1],
+ ['檐柱','hall',6.725,2.9,7.36,'pillar',1],
  ['台基','base',11.9,.8,10.26,'front',1],
  ['十一面观音','statue',0,14,.2,'deity',-1]
 ]
@@ -257,21 +264,62 @@ function zoom(mult){
  else camera.position.sub(controls.target).multiplyScalar(mult).add(controls.target)
  controls.update();queue()
 }
-let binary
-async function loadModel(){
- const data=window.inlineData?Uint8Array.from(atob(window.inlineData),c=>c.charCodeAt(0)):new Uint8Array(await (await fetch('guanyin.glb.gz')).arrayBuffer())
- if(data[0]===31&&data[1]===139){
-  if(window.DecompressionStream)binary=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  else binary=gunzipSync(data).buffer
- }else binary=data.buffer
- if(new DataView(binary).getUint32(0,true)!==0x46546c67)throw Error('Invalid model data')
- glb=new Blob([binary],{type:'model/gltf-binary'})
- const result=await new GLTFLoader().parseAsync(binary,'')
- model=result.scene
- for(const node of model.children){
-  let layer=node.name;layers[layer]=node
+// Swap only the requested group. The entire overview remains usable while
+// each optional pack loads, including after a failed or superseded request.
+function requestDetail(key){
+ if(detailStatus[key])return
+ detailStatus[key]=body.dataset[key]='loading'
+ readPack(key).then(asset=>{
+  mount(asset,key)
+  detailStatus[key]=body.dataset[key]='ready'
+  setLayer()
+ }).catch(error=>{
+  detailStatus[key]=body.dataset[key]='failed'
+  console.warn('Detail unavailable',key,error)
+  message('近景资源暂未载入，保留全阁精度')
+ })
+}
+function updateDetail(){
+ const span=currentSpan(),q=controls.target
+ const close=span<13
+ const timber=layers.hall.visible||layers.upper.visible||layers.mezzanine.visible
+ const focusLayer=({joint:'upper',corner:'upper',pillar:'hall',foot:'hall',post:'hall',lower:'hall',deck:'mezzanine',gate:'hall'})[active]
+ const ceramicLayer=['skirtbeasts','westskirt'].includes(active)?'skirt':'roof'
+ const boardLayer=active==='plaque'?'upper':active==='inner'||active==='scroll'?'hall':null
+ const nearBoards=close&&Math.abs(q.x)<3.4&&q.z>3&&(!cut||q.z<cuts[0].constant)
+ const enabled={
+  statue:layers.statue.visible&&(family==='deity'||family==='section'||(close&&Math.abs(q.x)<3.1&&Math.abs(q.z)<3)),
+  ornaments:family==='beasts'?layers[ceramicLayer].visible:
+    family!=='joint'&&close&&Math.abs(q.x)>9&&Math.abs(q.z)>6.5&&(layers.roof.visible||layers.skirt.visible),
+  boards:boardLayer?layers[boardLayer].visible:timber&&nearBoards,
+  wood:focusLayer?layers[focusLayer].visible:
+    timber&&close&&!boardLayer&&family!=='deity'&&family!=='beasts'&&q.y<17&&(Math.abs(q.x)>3||Math.abs(q.z)>2)
+ }
+ for(const key in enabled){
+  if(enabled[key])requestDetail(key)
+  // Allow another attempt on a subsequent visit, never spin on an outage.
+  else if(detailStatus[key]==='failed'&&!window.inlineData)delete detailStatus[key]
+ }
+ for(const mesh of pieces){
+  const {slot,detail}=mesh.userData
+  if(!slot)continue
+  const visible=!!(enabled[slot]&&detailStatus[slot]==='ready')===detail
+  if(visible!==mesh.visible){mesh.visible=visible;renderer.shadowMap.needsUpdate=true}
+ }
+}
+function mount(asset,detail){
+ for(const node of [...asset.children]){
+  const layer=node.name
+  if(!layers[layer]){
+   const g=new T.Group();g.name=layer
+   model.add(g);layers[layer]=g
+  }
+  layers[layer].add(node)
   node.traverse(obj=>{
    if(!obj.isMesh)return
+   obj.userData.slot=materials[obj.material.name]
+   obj.userData.detail=!!detail
+   obj.visible=!detail
    const orig=new T.MeshLambertMaterial({map:obj.material.map,vertexColors:true,side:T.DoubleSide})
    // Preserve detail on shaded inscription panels without altering the wood.
    if(['guanyin','juzu','pumen'].includes(obj.material.name)){
@@ -280,7 +328,7 @@ async function loadModel(){
    orig.userData.ambient={value:0}
    orig.onBeforeCompile=shader=>{
     shader.uniforms.interior=orig.userData.ambient
-    shader.vertexShader='varying vec3 localPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPosition=position;')
+    shader.vertexShader='varying vec3 localPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPosition=position/1280.;')
     shader.fragmentShader='varying vec3 localPosition; uniform float interior;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 p=localPosition;
     vec2 wall=mix(vec2(9.6,6.73),vec2(8.96,6.15),smoothstep(8.0,11.,p.y));
@@ -299,15 +347,19 @@ async function loadModel(){
    obj.userData.original=orig;obj.userData.clay=clayMat;pieces.push(obj)
   })
  }
+}
+async function loadModel(){
+ const asset=await readPack('guanyin')
+ model=new T.Group()
+ mount(asset)
  scene.add(model)
  for(let [name,t] of Object.entries(names).reverse()){
   const row=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;c.checked=true
   c.onchange=()=>{layers[name].visible=c.checked;setLayer()}
   row.append(c,t);$('parts').append(row)
  }
- resize()
  select(location.hash.slice(1),true,false)
- draw(performance.now())
+ cancelAnimationFrame(request);draw(performance.now())
  body.dataset.ready='true'
 }
 // Build-time camera for the static, sliding comparison plate.
@@ -332,10 +384,6 @@ function message(t){
  $('toast').textContent=t;$('toast').hidden=false
  clearTimeout(message.timer);message.timer=setTimeout(()=>$('toast').hidden=true,2300)
 }
-function download(blob,file){
- let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
-}
-$('download').onclick=()=>{if(glb)download(glb,'独乐寺观音阁.glb');else message('模型正在载入')}
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await body.requestFullscreen()}
  catch{body.classList.toggle('immersive')}
@@ -384,10 +432,16 @@ const photos=[
  [38,'东南下檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','檐端坐像后面有两只完整的蹲兽，第三只残缺。白色人像位于大兽背上。图为局部。','skirtbeasts'],
  [58,'西南下檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','树枝掩映下可以辨出三只蹲兽，最前的坐像朝向檐外。图为局部。','westskirt'],
  [54,'套兽','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','在最外一排瓦当下方，角梁端头微微上翘。与 2020 年的照片相比，大兽背上人像在此图中不明显。图为局部。','mask'],
- [64,'下檐侧影','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','沿屋脊自右向左可见坐像、蹲兽与大兽。图为局部，模型取其侧影与表面颜色。','skirtbeasts']
+ [64,'下檐侧影','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','沿屋脊自右向左可见坐像、蹲兽与大兽。图为局部，模型取其侧影与表面颜色。','skirtbeasts'],
+ [19,'上檐铺作','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','上匾东侧的柱头铺作。留意斗耳上的残蓝、向上卷起的栱端和柱头处变浅的旧漆。模型同类构件共用这张照片的取样。','joint'],
+ [29,'下檐与柱','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','下檐铺作落在门侧的圆柱上。柱头渐收，柱身凸出墙面。照片下缘的植物遮住了柱脚。','pillar'],
+ [49,'门侧柱脚','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','沿门框向下看，柱脚与台明相接。低矮的柱础局部被遮住，模型按可见的外缘推拟。','foot'],
+ [39,'檐角撑柱','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','东南下檐转角。画面右侧是独立撑柱，柱身削棱，柱顶逐层收折，向上托住角梁。','post']
 ]
 function photo(i){
  let [n,t,author,file,lic,desc,mode]=photos[i]
+ const plate=$('sheet').querySelector('img')
+ if(!i&&!plate.hasAttribute('src'))plate.src=plate.dataset.src
  $('photoArea').classList.toggle('compare',i===0);$('overlay').hidden=i!==0
  $('swipe').value=50;$('overlay').style.setProperty('--split','50%')
  $('real').src=window.inlinePhotos?.[n]||'photos/'+n+'.jpg';$('real').alt=t
@@ -399,7 +453,7 @@ function photo(i){
 }
 $('swipe').oninput=e=>$('overlay').style.setProperty('--split',e.target.value+'%')
 photos.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[1];b.onclick=()=>photo(i);$('tabs').append(b)})
-$('photos').onclick=()=>{panel();setSpin(false);const i=photos.findIndex(p=>p[6]===active);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
+$('photos').onclick=()=>{panel();setSpin(false);const related=({lower:'pillar',corner:'post',deck:'front'})[active]||active;const i=photos.findIndex(p=>p[6]===related);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
 $('about').onclick=()=>{panel();setSpin(false);$('info').showModal()}
 $$('dialog').forEach(d=>{d.querySelector('.dismiss').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})})
 window.addEventListener('hashchange',()=>select(location.hash.slice(1),false,false))
@@ -412,7 +466,6 @@ window.addEventListener('keydown',e=>{
  if(e.key==='-')zoom(1.25)
 })
 async function init(){
- landscape()
  try{prepare();resize();syncLight();await loadModel()}
  catch(e){console.error(e);$('loadText').textContent='三维视图暂不可用，可打开实景图录';body.dataset.ready='error'}
 }

@@ -1,0 +1,136 @@
+// Produce independent glTF assets for the overview and small areas of interest.
+// The full-resolution GLB stays portable and needs no WebAssembly decoder.
+import fs from 'node:fs'
+import {gzipSync} from 'node:zlib'
+import jpeg from 'jpeg-js'
+import {MeshoptEncoder as encoder,MeshoptSimplifier as simplifier} from 'meshoptimizer'
+
+await Promise.all([encoder.ready,simplifier.ready])
+const bytes=fs.readFileSync('独乐寺观音阁.glb')
+const header=bytes.readUInt32LE(12)
+const source=JSON.parse(bytes.toString('utf8',20,20+header))
+function data(i){
+ const view=source.bufferViews[i],start=28+header+view.byteOffset
+ return bytes.subarray(start,start+view.byteLength)
+}
+function attr(index,Type){
+ const b=data(source.accessors[index].bufferView)
+ return new Type(b.buffer,b.byteOffset,b.length/Type.BYTES_PER_ELEMENT)
+}
+// Absolute error in metres. Keep all faceted profiles and the building envelope.
+const levels={
+ guanyin:['boards',.042,.011],pumen:['boards',.04,.011],juzu:['boards',.07,.009],
+ ceramics:['ornaments',.105,.016],statue:['statue',.22,.019],
+ column:['wood',.34,.004],joint:['wood',.62,.007]
+}
+function thumbnail(image,size){
+ const {width:w,height:h,data:src}=jpeg.decode(image,{useTArray:true})
+ const f=Math.ceil(Math.max(w,h)/size)
+ if(f===1)return image
+ const width=Math.ceil(w/f),height=Math.ceil(h/f),data=Buffer.alloc(width*height*4,255)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const sums=[0,0,0]
+  let n=0
+  for(let v=y*f;v<Math.min(h,(y+1)*f);v++)for(let u=x*f;u<Math.min(w,(x+1)*f);u++){
+   for(let k=0;k<3;k++)sums[k]+=src[4*(v*w+u)+k]
+   n++
+  }
+  for(let k=0;k<3;k++)data[4*(y*width+x)+k]=Math.round(sums[k]/n)
+ }
+ return jpeg.encode({width,height,data},88).data
+}
+const ext='EXT_meshopt_compression',step=1/1280,unit=1/2048
+function build(part){
+ const overview=part==='guanyin'
+ const gl={asset:source.asset,scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{},{}],images:[],textures:[]}
+ const chunks=[],materials=new Map()
+ let len=0,raw=0,tris=0,err=0
+ function append(b){
+  const start=len,pad=(4-b.length%4)%4
+  chunks.push(b,Buffer.alloc(pad));len+=b.length+pad
+  return {buffer:0,byteOffset:start,byteLength:b.length}
+ }
+ function material(src){
+  if(materials.has(src.name))return materials.get(src.name)
+  const o=structuredClone(src),m=o.pbrMetallicRoughness.baseColorTexture
+  if(m){
+   const image={...source.images[source.textures[m.index].source]}
+   let pixels=data(image.bufferView)
+   if(overview&&levels[src.name])pixels=thumbnail(pixels,src.name==='column'?384:256)
+   image.bufferView=gl.bufferViews.push(append(pixels))-1
+   m.index=gl.textures.push({source:gl.images.push(image)-1})-1
+   m.extensions={KHR_texture_transform:{scale:[unit,unit]}}
+  }
+  const index=gl.materials.push(o)-1
+  materials.set(src.name,index)
+  return index
+ }
+ function access(array,stride,type,componentType,extras={}){
+  const idx=type==='SCALAR',count=array.byteLength/stride
+  const mode=idx?'TRIANGLES':'ATTRIBUTES'
+  const input=new Uint8Array(array.buffer,array.byteOffset,array.byteLength)
+  const encoded=encoder.encodeGltfBuffer(input,count,stride,mode)
+  const def={buffer:1,byteOffset:raw,byteLength:array.byteLength,target:idx?34963:34962,
+    extensions:{[ext]:{...append(encoded),mode,byteStride:stride,count}}}
+  if(!idx)def.byteStride=stride
+  raw+=Math.ceil(array.byteLength/4)*4
+  const bufferView=gl.bufferViews.push(def)-1
+  return gl.accessors.push({bufferView,type,componentType,count,...extras})-1
+ }
+ for(const m of source.meshes){
+  const primitives=[]
+  for(const p of m.primitives){
+   const mat=source.materials[p.material],lod=levels[mat.name]
+   if(!overview&&lod?.[0]!==part)continue
+   let ids=Uint32Array.from(attr(p.indices,source.accessors[p.indices].componentType===5125?Uint32Array:Uint16Array))
+   const pos=attr(p.attributes.POSITION,Float32Array),normal=attr(p.attributes.NORMAL,Int8Array)
+   const uv=p.attributes.TEXCOORD_0==null?null:attr(p.attributes.TEXCOORD_0,Float32Array)
+   const colors=attr(p.attributes.COLOR_0,Uint8Array)
+   if(overview&&lod){
+    let e
+    ;[ids,e]=simplifier.simplify(ids,pos,3,Math.floor(ids.length*lod[1]/3)*3,lod[2],['ErrorAbsolute'])
+    err=Math.max(e,err)
+   }
+   // Compact only. Retain the exporter's ordering by component, which helps
+   // both meshopt delta encoding and deflate's dictionary of repeated shapes.
+   const [remap,count]=simplifier.compactMesh(ids)
+   const xyzw=new Int16Array(4*count),ns=new Int8Array(4*count),cs=new Uint8Array(4*count),st=new Int16Array(2*count)
+   const min=[Infinity,Infinity,Infinity],max=min.map(()=>-Infinity)
+   for(let i=0;i<remap.length;i++){
+    const j=remap[i]
+    if(j===0xffffffff)continue
+    for(let k=0;k<3;k++){
+     const val=Math.round(pos[3*i+k]/step)
+     if(Math.abs(val)>32767)throw Error('Out of quantization range')
+     min[k]=Math.min(min[k],val);max[k]=Math.max(max[k],val)
+     xyzw[4*j+k]=val;ns[4*j+k]=normal[4*i+k]
+    }
+    for(let k=0;k<4;k++)cs[4*j+k]=colors[4*i+k]
+    if(uv)for(let k=0;k<2;k++){
+     const u=uv[2*i+k]/unit
+     if(!Number.isInteger(u)||Math.abs(u)>32767)throw Error('UV precision')
+     st[2*j+k]=u
+    }
+   }
+   const attributes={POSITION:access(xyzw,8,'VEC3',5122,{min,max}),NORMAL:access(ns,4,'VEC3',5120,{normalized:true}),COLOR_0:access(cs,4,'VEC4',5121,{normalized:true})}
+   if(uv)attributes.TEXCOORD_0=access(st,4,'VEC2',5122)
+   const indices=count>=65535?access(ids,4,'SCALAR',5125):access(Uint16Array.from(ids),2,'SCALAR',5123)
+   primitives.push({attributes,indices,material:material(mat)})
+   tris+=ids.length/3
+  }
+  if(!primitives.length)continue
+  const mesh=gl.meshes.push({name:m.name,primitives})-1
+  gl.scenes[0].nodes.push(gl.nodes.push({mesh,name:m.name,scale:[step,step,step]})-1)
+ }
+ if(!tris)return
+ gl.extensionsUsed=gl.extensionsRequired=['KHR_mesh_quantization',ext]
+ if(!gl.images.length){delete gl.images;delete gl.textures}
+ else gl.extensionsUsed.push('KHR_texture_transform')
+ gl.buffers=[{byteLength:len},{byteLength:raw,extensions:{[ext]:{fallback:true}}}]
+ const json=Buffer.from(JSON.stringify(gl)),l=Math.ceil(json.length/4)*4
+ const file=Buffer.concat([Buffer.from(new Uint32Array([0x46546c67,2,28+l+len,l,0x4E4F534A]).buffer),json,Buffer.alloc(l-json.length,32),Buffer.from(new Uint32Array([len,0x004E4942]).buffer),...chunks])
+ const gz=gzipSync(file,{level:9})
+ fs.writeFileSync('public/'+part+'.glb.gz',gz)
+ console.log(part,tris,'triangles,',gz.length,'bytes, simplifier deviation',err.toFixed(5))
+}
+for(const part of ['guanyin','wood','statue','boards','ornaments'])build(part)

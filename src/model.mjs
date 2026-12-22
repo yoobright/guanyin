@@ -1,3 +1,5 @@
+import {columns} from './columns.mjs'
+import {paintBrackets} from './joint-uv.mjs'
 import * as T from 'three'
 import {plaque} from './plaques.mjs'
 import {roofs} from './roofs.mjs'
@@ -101,15 +103,7 @@ function steps(x,z,angle,w,front=true){
  }}
 steps(0,18.03,0,5.66);steps(0,-10.34,pi,4.22,false)
 for(let s of [-1,1])steps(8.18*s,11.63,s*pi/2,1.78)
-function foot(g,x,z,r){
- lathe(g,'rock',x,.889,z,[[0,0],[r*1.44,0],[r*1.48,.044],[r*1.43,.106],[r*1.29,.133],[r,.136],[0,.136]],16)
-}
-function pillar(g,x,z,low,high,r,inner=false){
- if(low===bottom){foot(g,x,z,r);low+=.12}
- let h=high-low
- lathe(g,inner?'wood':'red',x,low,z,[[0,0],[r,0],[r*1.018,.1],[r*1.012,h*.39],[r*.984,h*.74],[r*.93,h*.96],[r*.89,h],[0,h]],16)
- cyl(g,'dark',x,high-.052,z,r*.96,.106)
-}
+const {foot,pillar}=columns({T,mesh,palette,bottom})
 function lattice(g,x,y,w,h,z,step){
  let pane=group(g,x,y,z)
  frame(pane,'faded',0,0,0,w,h,.035,.035)
@@ -160,7 +154,7 @@ function doors(g,w,h,isHigh,open){
 const bcache={}
 function setBracket(side,type,pos,x,y,z){
  let key=type+pos
- let u=bcache[key]??=bracket(T,type,pos,palette)
+ let u=bcache[key]??=paintBrackets(bracket(T,type,pos,palette))
  let o=u.clone();o.position.set(x,y,z);side.add(o)
 }
 function wallFloor(k){
@@ -169,8 +163,8 @@ function wallFloor(k){
  faceSides(g,X,Z,(side,w,d,i)=>{
   let axis=(i%2?zs:xs).map(x=>x*scale)
   const jump=[1.72,1.22,1.87][k],rise=[1.95,1.34,2.10][k],W=2*(w+jump)
-  box(side,'wood',0,top-.23,0,w*2,.43,.36,.89)
-  box(side,'dark',0,top+.028,0,w*2+.18,.105,.41)
+  box(side,'wood',0,top-.23,-.022,w*2,.43,.35,.89)
+  box(side,'dark',0,top-.013,-.027,w*2+.18,.033,.348)
   box(side,'wood',0,top+rise+.121,jump,W,.244,.29,.87)
   box(side,'dark',0,top+rise+.272,jump,W+.07,.061,.35)
   if(k!==1)cyl(side,'paint',0,top+rise+.394,jump,.13,W+.16,.13,12).rotation.z=pi/2
@@ -315,11 +309,8 @@ for(let j=0;j<2;j++){
 for(let s of [-1,1])for(let t of [-1,1]){
  let x=11.74*s,z=8.82*t
  foot(hall,x,z,.185)
- pillar(hall,x,z,1.008,7.335,.153)
- pillar(upper,x*.96,z*.956,8.6,16.72,.145)
- for(let [g,y,sc] of [[hall,7.24,1],[upper,16.63,.96]]){
-  for(let i=0;i<3;i++)cyl(g,i===1?'bronze':'wood',x*sc,y-.09*i,z*(sc===1?1:.956),.263-.034*i,.115,.272-.034*i,12)
- }
+ pillar(hall,x,z,1.008,7.555,.153)
+ pillar(upper,x*.96,z*.956,8.53,17.205,.145)
 }
 roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette})
 if(!process.env.STUDY){
