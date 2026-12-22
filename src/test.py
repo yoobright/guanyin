@@ -26,7 +26,8 @@ with sync_playwright() as pw:
     assert sha256(dl.value.path().read_bytes()).digest()==sha256(Path('独乐寺观音阁.glb').read_bytes()).digest()
     print('download ok',flush=True)
     p.click('#photos')
-    for i in range(5):
+    assert p.locator('#tabs button').count()==13
+    for i in range(p.locator('#tabs button').count()):
         p.locator('#tabs button').nth(i).click()
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
         if i==0:
@@ -47,10 +48,20 @@ with sync_playwright() as pw:
     p.click('#defaultSun');p.click('#sun')
     print('panels ok',flush=True)
     p.click('#home')
-    for mode in ['front','section','joint','plaque','top','deity','all']:
+    for mode in ['front','section','joint','plaque','beasts','top','deity','all']:
         p.click('[data-mode="'+mode+'"]')
         p.wait_for_selector('body[data-family="'+mode+'"]')
         if mode=='front':p.locator('#options button').nth(1).click()
+        if mode in ['plaque','beasts']:
+            options=p.locator('#options button')
+            expected=['上檐匾额','下檐匾额','内匾'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽']
+            assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
+            for i,title in enumerate(expected):
+                options.nth(i).click()
+                p.click('#photos')
+                assert p.inner_text('#photoName')==title
+                p.locator('#album .dismiss').click()
+            assert p.get_attribute('#cut','aria-pressed')==('true' if mode=='plaque' else 'false')
         if mode=='deity':p.locator('#options button').nth(1).click()
     p.click('#plus');p.click('#minus');p.click('#spin');p.click('#spin')
     if use_mobile:p.touchscreen.tap(w/2,h/2)

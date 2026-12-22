@@ -1,8 +1,7 @@
 import * as T from 'three'
-import fs from 'node:fs'
+import {plaque} from './plaques.mjs'
 import {roofs} from './roofs.mjs'
 const {bracket}=await import('./brackets.mjs').catch(e=>{if(process.env.STUDY)return {bracket:()=>new T.Group()};throw e})
-const letters=JSON.parse(fs.readFileSync('assets/maps/letters.json'))
 const V=T.Vector3,pi=Math.PI
 let seed=984
 function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
@@ -12,7 +11,7 @@ for(const [key,hex,tex] of [
  ['teal',0x5c6961],['gold',0xe3bd79],['iron',0x493c2d,'stone'],['bronze',0xa98755,'stone'],
  ['terra',0xad5844,'wall'],['cream',0xf7dfb6,'wall'],['mural',0xd2a277,'wall'],['paint',0xb77852],
  ['blue',0x41617a],['green',0x304938],['ink',0x3e3326],['jade',0xa3af9b,'wall'],
- ['tile',0x777a7b,'tile'],['pantile',0x606467,'tile'],['ridge',0x88877e,'stone'],['edge',0xa49f92,'stone'],
+ ['tile',0x777a7b,'tile'],['pantile',0x606467,'tile'],['ridge',0x88877e,'stone'],['mortar',0xc8c3b7,'stone'],['lip',0xe2dfd7,'stone'],['ring',0xa79d92,'stone'],['wadang',0xd6d4ce,'wadang'],['edge',0xa49f92,'stone'],
  ['stone',0xd2c1a3,'stone'],['rock',0xaea08b,'stone'],['paving',0xbab19d,'stone'],['slate',0x867e70,'stone'],
  ['brick',0xa45842,'stone'],['bluegrey',0x687877],['deep',0x49271f]
 ]){let m=new T.MeshStandardMaterial({color:hex,roughness:.86});m.name=key;m.userData.tex=tex||'timber';palette[key]=m}
@@ -158,52 +157,6 @@ function doors(g,w,h,isHigh,open){
  if(i===1||i===2)orb(j,'bronze',i===1?a/2-.08:-a/2+.08,mid-.055,.085,.052,.072,.03)
  }
 }
-function label(g,ch,x,y,z,w,h,m){
- const path=new T.ShapePath()
- for(const [cmd,...args] of letters[ch]){
-  if(cmd==='Z'){path.currentPath.closePath();continue}
-  path[({M:'moveTo',L:'lineTo',C:'bezierCurveTo',Q:'quadraticCurveTo'})[cmd]](...args)
- }
- // Assign each inner contour to the smallest enclosing stroke. The order of
- // the font's contours is independent of their nesting.
- const loops=path.subPaths.map(p=>({p,xy:p.getPoints(5),area:T.ShapeUtils.area(p.getPoints(5))}))
- const solids=loops.filter(t=>t.area>0).sort((a,b)=>a.area-b.area)
- for(let a of solids){a.s=new T.Shape();a.s.curves=a.p.curves}
- for(let hole of loops.filter(t=>t.area<0)){
-  const {x,y}=hole.xy[0]
-  const shell=solids.find(({xy})=>{
-   let inside=false
-   for(let j=0,k=xy.length-1;j<xy.length;k=j++){
-    let a=xy[j],b=xy[k]
-    if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside
-   }
-   return inside
-  })
-  if(shell)shell.s.holes.push(hole.p)
- }
- const geo=new T.ExtrudeGeometry(solids.map(t=>t.s),{depth:1,bevelEnabled:false,curveSegments:3})
- geo.center();geo.computeBoundingBox()
- const dims=geo.boundingBox.getSize(new V())
- let o=mesh(g,m,geo,x,y,z)
- o.scale.set(w/dims.x,h/dims.y,.025)
-}
-function board(g,high,y,z){
- const b=group(g,0,y,z);b.rotation.x=high?.26:.14
- let w=high?2.45:3.22,h=high?2.86:1.36
- box(b,'dark',0,0,0,w,h,.166)
- box(b,high?'jade':'blue',0,0,.09,w-.24,h-.24,.04,.31)
- frame(b,high?'wood':'faded',0,0,.134,w,h,.13,.107)
- frame(b,'bronze',0,0,.18,w-.19,h-.19,.031,.038)
- frame(b,'gold',0,0,.152,w-.305,h-.305,.021,.026)
- for(let sign of [-1,1]){
-  for(let j=0;j<7;j++)orb(b,'bronze',sign*(w/2-.04),(.5-j/6)*(h-.1),.147,.073,.09,.06)
-  beam(b,'dark',[sign*(w/2-.13),h/2-.13,0],[sign*(w/2-.13),h/2+.17,-.33],.08)
- }
- if(high){
-  for(let [i,c] of Array.from('觀音之閣').entries())label(b,c,i<2?.532:-.532,i%2?-.58:.58,.121,.916,1.05,'green')
-  for(let j=-8;j<=8;j++)orb(b,'faded',j*.129,-h/2+.035,.09,.1,.105+.15*Math.cos(pi*j/16)**4,.06)
- }else for(let [i,c] of Array.from('具足圓成').entries())label(b,c,(1.5-i)*.68,0,.121,.59,.796,'gold')
-}
 const bcache={}
 function setBracket(side,type,pos,x,y,z){
  let key=type+pos
@@ -262,7 +215,7 @@ function wallFloor(k){
    }
   }
   if(i===0&&k!==1){
-   board(side,high,high?15.20:5.485,high?1.98:1.215)
+   plaque(side,high?'guanyin':'juzu',{box,beam,orb,cyl})
    if(!high)for(let s of [-1,1]){
     box(side,'ink',s*2.375,2.984,.294,.342,3.32,.089)
     frame(side,'bronze',s*2.375,2.984,.34,.321,3.232,.014,.01)
@@ -271,6 +224,22 @@ function wallFloor(k){
  })
  // 10 inner posts encircle the full-height central well.
  faceSides(g,6.725,3.74,(side,w,d,i)=>{
+  if(!i&&!k){
+   plaque(side,'pumen',{box,beam,orb,cyl})
+   // The painted beam and nested bracket arms behind the interior sign.
+   box(side,'mural',0,5.398,.015,4.57,.622,.272)
+   for(let [y,h,z,m] of [[5.127,.074,.175,'teal'],[5.199,.044,.171,'paint'],[5.719,.126,.11,'red'],[5.83,.069,.192,'teal'],[5.977,.215,.128,'red'],[6.069,.074,.223,'paint']]){
+    box(side,m,0,y,z,4.712,h,.165)
+   }
+   for(let x of [-2.04,0,2.04]){
+    box(side,'teal',x,5.851,.207,.814,.132,.31)
+    box(side,'red',x,5.93,.215,.737,.085,.319)
+    for(let i=-1;i<=1;i++){
+     box(side,'blue',x+.282*i,6.038,.225,.194,.131,.281)
+     box(side,'paint',x+.282*i,6.056,.366,.13,.062,.019)
+    }
+   }
+  }
   let axis=i%2?innerZ:innerX
   box(side,'wood',0,top-.177,0,w*2,.355,.34,.85)
   box(side,'dark',0,top+1.476,0,w*2+.3,.298,.44)

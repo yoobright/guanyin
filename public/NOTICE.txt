@@ -1,3 +1,41 @@
+独乐寺观音阁 · 实景摄影及改编贴图
+原作著作权归下列摄影者。图录中的实景为原图、缩略图或局部。
+匾额作透视校正与表面投影。下匾底沿用 EditQ 同部位斜照补足遮挡。
+角兽贴图提取可见侧影的颜色，去除天色并调节曝光。瓦当局部调整曝光。
+实景及改编贴图分别按所列许可发布。GLB 的 images[].extras.sources 内也保存了改编贴图来源。
+
+Avalokitesvara Pavilion 2.jpg — EditQ · 普門香界内匾整板校正、门内实景图版
+https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion_2.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+Avalokitesvara Pavilion.jpg — EditQ · 南立面对照、上檐套兽表面取样、南面估算机位
+https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+Guanyin Pavilion of Dule Temple.JPG — Xin · 东南面实景、檐口和匾额俯角校核
+https://commons.wikimedia.org/wiki/File:Guanyin_Pavilion_of_Dule_Temple.JPG
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+独乐寺观音阁2020.jpg — ScareCriterion12 · 南面全景、具足圓成正面与雕框、东南和西南角兽
+https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%A7%82%E9%9F%B3%E9%98%812020.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+独乐寺观音阁“观音之阁”匾.jpg — Patrick20242023 · 觀音之閣近照、板面、护板、垂边投影与瓦当取样
+https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%A7%82%E9%9F%B3%E9%98%81%E2%80%9C%E8%A7%82%E9%9F%B3%E4%B9%8B%E9%98%81%E2%80%9D%E5%8C%BE.jpg
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+独乐寺辽代观音阁正面.jpg — Patrick20242023 · 东南角兽和脊端人物的第二视角及表面取样
+https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E5%AF%BA%E8%BE%BD%E4%BB%A3%E8%A7%82%E9%9F%B3%E9%98%81%E6%AD%A3%E9%9D%A2.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+独乐观音阁.jpg — EditQ · 具足圓成下沿与雕框遮挡处的斜照补片
+https://commons.wikimedia.org/wiki/File:%E7%8B%AC%E4%B9%90%E8%A7%82%E9%9F%B3%E9%98%81.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+辽代十一面观音.jpg — Patrick20242023 · 阁内主像及空井实景图版
+https://commons.wikimedia.org/wiki/File:%E8%BE%BD%E4%BB%A3%E5%8D%81%E4%B8%80%E9%9D%A2%E8%A7%82%E9%9F%B3.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
 The MIT License
 
 Copyright © 2010-2025 three.js authors

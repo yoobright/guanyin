@@ -5,6 +5,13 @@ import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
 fs.mkdirSync('scratch',{recursive:true})
 const scene={asset:{version:'2.0',generator:'Dule Temple · architectural study'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],images:[],textures:[],buffers:[{}],bufferViews:[],accessors:[]}
+const sourceRows=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split('\n').slice(1)
+const credits=Object.fromEntries(sourceRows.map(row=>{
+ const [id,title,,,author,license,licenseURL,url]=row.split('\t')
+ return [id.slice(4),{title,author,license,licenseURL,url}]
+}))
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],wadang:[9]}
+scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
  const data=Buffer.isBuffer(array)?array:Buffer.from(array.buffer,array.byteOffset,array.byteLength)
@@ -14,12 +21,14 @@ function view(array,target){
 function access(a,n,t,normalized=false,range={}){
  return scene.accessors.push({bufferView:view(a,n===1?34963:34962),componentType:t,count:a.length/n,type:n===1?'SCALAR':'VEC'+n,...(normalized?{normalized}:{}),...range})-1
 }
+const field=['guanyin','juzu','pumen','ceramics','wadang']
 let tex={}
-for(let name of ['timber','wall','stone','tile','statue']){
+for(let name of ['timber','wall','stone','tile','statue',...field]){
  let baseColorTexture
  if(name!=='statue'){
-  const file=fs.readFileSync('assets/maps/'+name+'.jpg')
-  let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg'})-1
+  const file=fs.readFileSync((field.includes(name)?'assets/field/':'assets/maps/')+name+'.jpg')
+  const extras=sources[name]&&{adaptation:'Cropped and mapped to architectural geometry. Projection, local exposure adjustment and merging where applicable.',sources:sources[name].map(n=>credits[n])}
+  let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}
  }
  tex[name]=scene.materials.push({name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture,metallicFactor:0,roughnessFactor:.86}})-1
@@ -62,7 +71,8 @@ for(let g of Object.values(groups)){
   if(!N){geo.computeVertexNormals();N=att.normal}
   for(let j=0;j<(idx?.count??P.count);j++)ids[ip++]=vp+(idx?idx.array[j]:j)
   nm.getNormalMatrix(o.matrixWorld)
-  const scale=o.scale,offU=rand(),offV=rand(),wood=g.name==='timber',statue=g.name==='statue',intensity=statue?1:(1.34+rand()*.235),tint=rand()*.08
+  const photo=field.includes(g.name)
+  const scale=o.scale,offU=rand(),offV=rand(),wood=g.name==='timber',statue=g.name==='statue',intensity=statue||photo?1:(1.34+rand()*.235),tint=photo?0:rand()*.08
   geo.computeBoundingBox()
   const dims=geo.boundingBox.getSize(new T.Vector3()).multiply(scale)
   let longest=dims.x>dims.y&&dims.x>dims.z?0:dims.z>dims.y?2:1
@@ -118,6 +128,7 @@ for(let layer of root.children){
   for(let j=a;j<b;j++){
    let base=(j-a)*4
    let factor=ao[j]/255
+   if(field.includes(g.name))factor=.67+factor*.33
    if(g.name==='statue')factor=.42+factor*.58
    for(let k=0;k<3;k++){
     normal[base+k]=Math.round(norm[j*3+k]*127)

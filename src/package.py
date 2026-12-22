@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 root=Path('.')
-sources=['README.md','.gitignore','package.json','package-lock.json','preview.png','section.png','独乐寺观音阁.glb']
+sources=['README.md','.gitignore','package.json','package-lock.json','preview.png','section.png','comparison.png','独乐寺观音阁.glb']
 for directory in ['src','public','assets']:
     sources.extend(p.as_posix() for p in sorted(Path(directory).rglob('*')) if p.is_file() and '__pycache__' not in p.parts)
 name='独乐寺观音阁·工程.zip'

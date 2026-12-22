@@ -99,8 +99,8 @@ dialog h3{font-size:16px;margin:20px 0 6px}
 .pin:after{width:7px;height:7px;box-shadow:0 0 0 2px #fff8;border-radius:50%}
 .pin.left:before{left:100%}
 .pin.left:after{left:calc(100% + var(--len) - 6px)}
-@media(max-width:1100px){nav button{padding:0 11px;min-width:79px}#orientation{gap:9px}#scale{display:none}}
-@media(max-width:920px){#tools span{display:none}#tools{gap:23px}#about span{display:none}#about svg{width:21px;height:21px}#orientation svg{width:49px;height:49px}nav button{min-width:66px;gap:5px;padding:0 8px}nav button svg{width:19px}}
+@media(max-width:1240px){nav button{padding:0 11px;min-width:79px}#orientation{gap:9px}#scale{display:none}}
+@media(max-width:990px){#tools span{display:none}#tools{gap:23px}#about span{display:none}#about svg{width:21px;height:21px}#orientation svg{width:49px;height:49px}nav button{min-width:64px;gap:5px;padding:0 7px}nav button svg{width:19px}}
 @media(pointer:coarse){#hint{display:none}#touch{display:block}}
 @media(max-width:720px){
  :root{--edge:18px}
@@ -128,11 +128,11 @@ dialog h3{font-size:16px;margin:20px 0 6px}
 }
 @media(max-width:499px){#tools{position:absolute;right:0;top:48px;gap:18px}#about{top:calc(26px + var(--top));right:var(--edge)}#about span{display:inline}#about{width:auto;font-size:12px}.popup{top:calc(117px + var(--top))}}
 @media(max-height:600px){header{top:14px}h1{font-size:21px}.seal{width:30px;height:40px}.brand p{font-size:10px}footer{bottom:10px}#touch,#hint{display:none}#stack{right:12px}#stack button{height:35px}.popup{top:62px;max-height:calc(100dvh - 80px)}nav button{height:35px}#about,#orientation{bottom:15px}}
-body:is([data-family=joint],[data-family=plaque],[data-family=top]) :is(.brand,#tools,#orientation,#about,#hint,#touch){position:relative;isolation:isolate}
-body:is([data-family=joint],[data-family=plaque],[data-family=top]) :is(#orientation,#about){position:absolute}
-body:is([data-family=joint],[data-family=plaque],[data-family=top]) :is(.brand,#tools,#orientation,#about,#hint,#touch)::before{content:"";position:absolute;z-index:-1;background:#faf8efed;inset:-9px -14px;border-radius:12px;box-shadow:0 1px 14px #41332211}
-body:is([data-family=joint],[data-family=plaque],[data-family=top]) #hint{width:max-content;margin-inline:auto}
-@media(max-width:499px){body:is([data-family=joint],[data-family=plaque],[data-family=top]) #tools{position:absolute}}
+body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-family=top]) :is(.brand,#tools,#orientation,#about,#hint,#touch){position:relative;isolation:isolate}
+body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-family=top]) :is(#orientation,#about){position:absolute}
+body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-family=top]) :is(.brand,#tools,#orientation,#about,#hint,#touch)::before{content:"";position:absolute;z-index:-1;background:#faf8efed;inset:-9px -14px;border-radius:12px;box-shadow:0 1px 14px #41332211}
+body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-family=top]) #hint{width:max-content;margin-inline:auto}
+@media(max-width:499px){body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-family=top]) #tools{position:absolute}}
 #photoArea{position:relative;background:#ebe7da;border-radius:7px;overflow:hidden}
 #photoArea.compare{width:min(100%,65vh);aspect-ratio:4/3;margin:auto}
 #photoArea.compare #real{height:100%;width:100%;display:block}
@@ -144,7 +144,12 @@ body:is([data-family=joint],[data-family=plaque],[data-family=top]) #hint{width:
 #overlay:focus-within #seam span{outline:2px solid var(--cinnabar)}
 .versus{position:absolute;top:11px;left:12px;right:12px;display:flex;justify-content:space-between}
 .versus span{background:#2e302acc;border-radius:5px;color:white;font-size:12px;letter-spacing:.1em;padding:2px 9px}
-#tabs{overflow-x:auto;scrollbar-width:thin}
+#tabs{flex-wrap:wrap;row-gap:2px}
 #loadText{background:#faf7edb8;padding:8px 11px;border-radius:14px}
 @media(max-width:580px){#tabs{flex-wrap:wrap}#tabs button{font-size:12px;padding:5px}#photoArea:not(.compare) #real{height:34vh}}
 @media(max-width:720px){#poster{width:170vw;max-width:none;object-fit:contain;left:-35vw;top:2vh}}
+
+@media(max-width:360px){#options button{padding-inline:5px}nav button{padding-inline:0}}
+@media(max-width:805px) and (min-width:721px){#orientation svg{width:36px}#about{right:15px}nav button{font-size:13px;gap:4px;padding-inline:5px}}
+@media(max-width:420px){body[data-family=beasts] #options button{padding-inline:clamp(3px,1.6vw,7px);letter-spacing:0}}
+@media(max-width:345px){body[data-family=beasts] #options button{font-size:11px;padding-inline:4px}}

@@ -1,0 +1,1095 @@
+{
+  "full14.jpg": {
+    "width": 4032,
+    "height": 3024,
+    "author": "Patrick20242023",
+    "date": "2024-01-08",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐寺辽代观音阁正面.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺辽代观音阁正面.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/2c/独乐寺辽代观音阁正面.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3100,
+          470,
+          540,
+          245
+        ],
+        "observation": "侧面蓝天背景。四只小兽与前端举臂人形。兽背未辨完整人形"
+      },
+      {
+        "feature": "东南上檐大兽",
+        "xywh": [
+          3125,
+          543,
+          99,
+          96
+        ],
+        "observation": "仰首张口。上吻长于下颚"
+      },
+      {
+        "feature": "东南上檐小兽",
+        "xywh": [
+          3211,
+          521,
+          238,
+          109
+        ],
+        "observation": "四只。外侧两只头较宽。最内一只前足与躯干下留空"
+      },
+      {
+        "feature": "东南上檐前端人物",
+        "xywh": [
+          3473,
+          481,
+          57,
+          77
+        ],
+        "observation": "高冠轮廓。向内伸出一臂。身下有台座"
+      },
+      {
+        "feature": "东南上檐套兽",
+        "xywh": [
+          3524,
+          560,
+          94,
+          75
+        ],
+        "observation": "可辨圆眼与卷曲颊纹。套兽在瓦口下方"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3330,
+          1406,
+          461,
+          286
+        ],
+        "observation": "白色骑人和大兽。两只小兽和内侧一段残根。前端人像"
+      },
+      {
+        "feature": "东南腰檐骑人与大兽",
+        "xywh": [
+          3342,
+          1412,
+          125,
+          110
+        ],
+        "observation": "看见手臂和向上张口的兽首"
+      },
+      {
+        "feature": "东南腰檐小兽",
+        "xywh": [
+          3490,
+          1451,
+          166,
+          62
+        ],
+        "observation": "外侧一只长颈。第二只短颈。第三只矮残段"
+      },
+      {
+        "feature": "东南腰檐前端人物",
+        "xywh": [
+          3672,
+          1417,
+          67,
+          85
+        ],
+        "observation": "帽沿、肩部、两臂、腰部和衣褶可辨"
+      },
+      {
+        "feature": "东南腰檐瓦口",
+        "xywh": [
+          3470,
+          1505,
+          243,
+          105
+        ],
+        "observation": "筒瓦、板瓦、圆瓦当与木构的相对位置"
+      },
+      {
+        "feature": "东南腰檐套兽",
+        "xywh": [
+          3711,
+          1562,
+          67,
+          50
+        ],
+        "observation": "上卷轮廓清楚。右缘树枝遮挡"
+      },
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          449,
+          462,
+          532,
+          240
+        ],
+        "observation": "前端人物、三只较完整小兽与第四只残段、张口大兽和骑人"
+      },
+      {
+        "feature": "西南上檐骑人与大兽",
+        "xywh": [
+          815,
+          530,
+          130,
+          98
+        ],
+        "observation": "手臂朝兽首伸出。头部有浅色顶"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          256,
+          1396,
+          468,
+          216
+        ],
+        "observation": "可见两端人物。树枝挡住中段"
+      },
+      {
+        "feature": "西侧正吻及垂脊脚",
+        "xywh": [
+          1060,
+          425,
+          492,
+          256
+        ],
+        "observation": "左侧垂脊脚兽与右侧正吻可作区分"
+      },
+      {
+        "feature": "东侧正吻及垂脊脚",
+        "xywh": [
+          2530,
+          425,
+          454,
+          246
+        ],
+        "observation": "左侧正吻与右侧垂脊脚兽"
+      }
+    ],
+    "sha256": "bde51339d13603a453884946b86f8f2298c8f70ac58d2a735088cbea772ceae3"
+  },
+  "full8.jpg": {
+    "width": 5870,
+    "height": 3602,
+    "author": "ScareCriterion12",
+    "date": "2020-05-04",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐寺观音阁2020.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁2020.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/独乐寺观音阁2020.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          4620,
+          74,
+          840,
+          334
+        ],
+        "observation": "较大侧视图。带骑人的仰首兽、四只小兽、举臂人物与套兽"
+      },
+      {
+        "feature": "东南上檐骑人与大兽",
+        "xywh": [
+          4670,
+          157,
+          165,
+          170
+        ],
+        "observation": "一臂弯曲剩空隙。另一臂伸向兽头"
+      },
+      {
+        "feature": "东南上檐小兽",
+        "xywh": [
+          4815,
+          155,
+          365,
+          154
+        ],
+        "observation": "四只侧影。头颈和尾部剪影能区分"
+      },
+      {
+        "feature": "东南上檐前端人物",
+        "xywh": [
+          5216,
+          87,
+          84,
+          125
+        ],
+        "observation": "伸臂和冠部轮廓可见。下部高而窄"
+      },
+      {
+        "feature": "东南上檐套兽",
+        "xywh": [
+          5260,
+          219,
+          178,
+          137
+        ],
+        "observation": "吻部上翘。上侧棱线和下颚弧线可辨"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          4905,
+          1591,
+          690,
+          407
+        ],
+        "observation": "可见较清楚的侧影。叶片遮住套兽尖端"
+      },
+      {
+        "feature": "东南腰檐骑人与大兽",
+        "xywh": [
+          4905,
+          1604,
+          178,
+          150
+        ],
+        "observation": "骑人头部浅色。伸臂与兽首之间有空隙"
+      },
+      {
+        "feature": "东南腰檐小兽",
+        "xywh": [
+          5106,
+          1651,
+          245,
+          98
+        ],
+        "observation": "两只完整和一小段残根。靠外一只卷尾明显"
+      },
+      {
+        "feature": "东南腰檐前端人物",
+        "xywh": [
+          5388,
+          1612,
+          80,
+          125
+        ],
+        "observation": "戴帽屈肘。下部折出衣摆"
+      },
+      {
+        "feature": "东南腰檐套兽",
+        "xywh": [
+          5422,
+          1806,
+          115,
+          87
+        ],
+        "observation": "眼、弯卷颊纹和套接木梁处"
+      },
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          447,
+          102,
+          767,
+          250
+        ],
+        "observation": "异侧造型可辨。最内一只小兽只见低轮廓"
+      },
+      {
+        "feature": "西南上檐前端人物",
+        "xywh": [
+          576,
+          111,
+          88,
+          118
+        ],
+        "observation": "一臂回弯。曲肘内有明显留空"
+      },
+      {
+        "feature": "西南上檐小兽",
+        "xywh": [
+          703,
+          171,
+          340,
+          144
+        ],
+        "observation": "三只较完整小兽和第四只的低矮轮廓"
+      },
+      {
+        "feature": "西南上檐骑人与大兽",
+        "xywh": [
+          1016,
+          181,
+          181,
+          150
+        ],
+        "observation": "手伸向兽头。兽首向左上方仰起"
+      },
+      {
+        "feature": "西南上檐套兽",
+        "xywh": [
+          456,
+          211,
+          171,
+          160
+        ],
+        "observation": "鼻端卷翘。可见下颚线条"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          393,
+          1609,
+          592,
+          293
+        ],
+        "observation": "可见三只小兽。树叶遮挡部分人像"
+      },
+      {
+        "feature": "西南腰檐骑人与大兽",
+        "xywh": [
+          786,
+          1625,
+          180,
+          129
+        ],
+        "observation": "骑人和大兽头部浅色"
+      },
+      {
+        "feature": "西南腰檐套兽",
+        "xywh": [
+          396,
+          1807,
+          99,
+          79
+        ],
+        "observation": "上凸眼、眉和弯曲口线"
+      },
+      {
+        "feature": "西侧正吻与垂脊",
+        "xywh": [
+          1510,
+          65,
+          560,
+          309
+        ],
+        "observation": "吻身和脊身交接及垂脊脚"
+      },
+      {
+        "feature": "东侧正吻与垂脊",
+        "xywh": [
+          3710,
+          72,
+          620,
+          310
+        ],
+        "observation": "吻身和脊身交接及垂脊脚"
+      },
+      {
+        "feature": "正脊中央",
+        "xywh": [
+          2869,
+          111,
+          167,
+          213
+        ],
+        "observation": "塔状饰物顶盖与底座。可见上方细线"
+      },
+      {
+        "feature": "具足圓成",
+        "xywh": [
+          2691,
+          2186,
+          495,
+          228
+        ],
+        "observation": "含雕框，下沿中部有遮挡"
+      }
+    ],
+    "sha256": "d369d2833d873a653266d34adfd40c854669a0db092e813eab03538fa4a7e8e8"
+  },
+  "original2.jpg": {
+    "width": 4000,
+    "height": 3000,
+    "author": "EditQ",
+    "date": "2023-03-19",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "Avalokitesvara_Pavilion.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Avalokitesvara_Pavilion.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3057,
+          435,
+          500,
+          205
+        ],
+        "observation": "可见四只小兽及举臂人物。大兽背上未辨完整人形"
+      },
+      {
+        "feature": "东南上檐套兽",
+        "xywh": [
+          3460,
+          519,
+          101,
+          86
+        ],
+        "observation": "可见上扬吻部和多层颊纹"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3280,
+          1335,
+          452,
+          204
+        ],
+        "observation": "角脊与灰瓦、套兽的关系"
+      },
+      {
+        "feature": "东南腰檐套兽",
+        "xywh": [
+          3653,
+          1481,
+          87,
+          61
+        ],
+        "observation": "套兽斜侧面。眼窝、卷颊和下颚清楚"
+      },
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          459,
+          453,
+          530,
+          153
+        ],
+        "observation": "骑人与前端人像同时可见"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          309,
+          1363,
+          419,
+          195
+        ],
+        "observation": "树枝遮挡三只小兽。套兽可见"
+      },
+      {
+        "feature": "西南腰檐套兽",
+        "xywh": [
+          309,
+          1495,
+          71,
+          60
+        ],
+        "observation": "相对侧眉眼颊纹可辨"
+      }
+    ],
+    "sha256": "538b71a6fcced80977e9f866d8b5ad46eaddf51010d0496c31c23c487379e1aa"
+  },
+  "original15.jpg": {
+    "width": 4000,
+    "height": 3000,
+    "author": "EditQ",
+    "date": "2023-03-19",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐观音阁.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐观音阁.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8b/独乐观音阁.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3020,
+          233,
+          387,
+          288
+        ],
+        "observation": "斜仰视。兽背未辨完整人形"
+      },
+      {
+        "feature": "东南上檐套兽",
+        "xywh": [
+          3312,
+          306,
+          93,
+          111
+        ],
+        "observation": "套兽斜前方。眼部下方起伏和上下缘清楚"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3266,
+          1223,
+          372,
+          231
+        ],
+        "observation": "前端帽形与肩部、两只小兽和残段、大兽及骑人"
+      },
+      {
+        "feature": "东南腰檐套兽",
+        "xywh": [
+          3564,
+          1378,
+          75,
+          56
+        ],
+        "observation": "贴近梁端。吻尖向前上翘"
+      },
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          904,
+          952,
+          390,
+          136
+        ],
+        "observation": "侧影。可见一臂叉腰及大兽背上的骑人"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          840,
+          1665,
+          275,
+          151
+        ],
+        "observation": "三个完整蹲兽轮廓。前端人像手臂下有空隙"
+      },
+      {
+        "feature": "东北上檐",
+        "xywh": [
+          3280,
+          1080,
+          245,
+          215
+        ],
+        "observation": "只见瓦口和两风铎"
+      },
+      {
+        "feature": "东北腰檐",
+        "xywh": [
+          3390,
+          1671,
+          299,
+          251
+        ],
+        "observation": "仰拍遮挡。可见短套兽和两风铎"
+      },
+      {
+        "feature": "具足圓成斜面",
+        "xywh": [
+          1931,
+          1822,
+          305,
+          174
+        ],
+        "observation": "用于校核并补足底边"
+      }
+    ],
+    "sha256": "7f394b28ea5d5651c930148bd617284f22098ff722ebda9a924dd00ecadd0514"
+  },
+  "full4.jpg": {
+    "width": 5184,
+    "height": 3456,
+    "author": "Xin",
+    "date": "2014-07-16",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "Guanyin_Pavilion_of_Dule_Temple.JPG",
+    "link": "https://commons.wikimedia.org/wiki/File:Guanyin_Pavilion_of_Dule_Temple.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Guanyin_Pavilion_of_Dule_Temple.JPG",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3630,
+          749,
+          540,
+          296
+        ],
+        "observation": "斜前方可辨骑人、兽首、走兽与人物"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3974,
+          1932,
+          380,
+          285
+        ],
+        "observation": "近正面骑人。大兽和前端人物均有遮挡"
+      },
+      {
+        "feature": "东南腰檐骑人与大兽",
+        "xywh": [
+          3996,
+          1953,
+          106,
+          151
+        ],
+        "observation": "浅色人像脸、帽与伸臂。斜前方看兽首"
+      },
+      {
+        "feature": "东南腰檐套兽",
+        "xywh": [
+          4273,
+          2122,
+          81,
+          69
+        ],
+        "observation": "略偏前方视角。眼凸起、鼻端较短"
+      },
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          1213,
+          1410,
+          471,
+          199
+        ],
+        "observation": "三只高蹲兽与一只短小轮廓。背光"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          1105,
+          2312,
+          275,
+          197
+        ],
+        "observation": "前端人像的回弯手臂及三只小兽"
+      },
+      {
+        "feature": "东北上檐",
+        "xywh": [
+          4140,
+          1575,
+          450,
+          310
+        ],
+        "observation": "可见前端浅色头部人像、风铎两枚和套兽。无法清点走兽"
+      },
+      {
+        "feature": "东北腰檐",
+        "xywh": [
+          4350,
+          2409,
+          350,
+          288
+        ],
+        "observation": "两只小兽轮廓。脊端未辨完整人形。其余不可计数"
+      },
+      {
+        "feature": "西侧垂脊脚",
+        "xywh": [
+          1780,
+          1326,
+          188,
+          195
+        ],
+        "observation": "近正面。人像一臂弯曲。一侧大兽露张口轮廓"
+      },
+      {
+        "feature": "东侧垂脊脚",
+        "xywh": [
+          3387,
+          951,
+          164,
+          181
+        ],
+        "observation": "近正面。大兽与浅色人形"
+      }
+    ],
+    "sha256": "60794009521b6cae2cabfc543f04f600f7a95101dc4077a92daf0e396dc93de5"
+  },
+  "original10.jpg": {
+    "width": 4288,
+    "height": 2848,
+    "author": "Hat600",
+    "date": "2013-10-04",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "title": "独乐寺观音阁正面1.JPG",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁正面1.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/19/独乐寺观音阁正面1.JPG",
+    "regions": [
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          560,
+          205,
+          477,
+          247
+        ],
+        "observation": "靠内小兽矮且顶端浅色。骑人头浅色"
+      },
+      {
+        "feature": "西南腰檐全景",
+        "xywh": [
+          465,
+          1327,
+          397,
+          245
+        ],
+        "observation": "三只完整小兽。前端人物双臂弯曲。浅色头部"
+      },
+      {
+        "feature": "西南腰檐套兽",
+        "xywh": [
+          478,
+          1490,
+          78,
+          70
+        ],
+        "observation": "相对侧斜前方有眉眼和上翘的吻尖"
+      },
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3160,
+          568,
+          526,
+          214
+        ],
+        "observation": "可见大兽背上的浅色骑人"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3420,
+          1435,
+          438,
+          216
+        ],
+        "observation": "靠内一只小兽低矮残缺。其余两只可辨"
+      },
+      {
+        "feature": "西北上檐",
+        "xywh": [
+          650,
+          1150,
+          162,
+          168
+        ],
+        "observation": "可见套兽与二风铎。无法清点走兽"
+      }
+    ],
+    "sha256": "9d0da45d06611dad551cd19fa89295bfe1ecaad3e73c3078d007b85e5c0b9119"
+  },
+  "original11.jpg": {
+    "width": 4288,
+    "height": 2848,
+    "author": "Hat600",
+    "date": "2013-10-04",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "title": "独乐寺观音阁正面2.JPG",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁正面2.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c2/独乐寺观音阁正面2.JPG",
+    "regions": [
+      {
+        "feature": "东北上檐",
+        "xywh": [
+          3236,
+          1210,
+          153,
+          133
+        ],
+        "observation": "端头人物与两只小兽可辨。其余受到遮挡"
+      },
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          2732,
+          715,
+          262,
+          216
+        ],
+        "observation": "斜仰视。四只小兽向外立在角脊上"
+      },
+      {
+        "feature": "东南上檐套兽及两风铎",
+        "xywh": [
+          2770,
+          705,
+          298,
+          273
+        ],
+        "observation": "尖吻和两枚风铎的前后位置"
+      }
+    ],
+    "sha256": "01f84cd69e18174503195849e6a95b93eecc1303e46f1d15de25aaacd19b8a4d"
+  },
+  "original12.jpg": {
+    "width": 5688,
+    "height": 3677,
+    "author": "ScareCriterion12",
+    "date": "2018-08-22",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐寺观音阁正面2018_(2).jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁正面2018_(2).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/ca/独乐寺观音阁正面2018_(2).jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          3735,
+          382,
+          538,
+          202
+        ],
+        "observation": "可辨骑人和小兽。白底背光"
+      }
+    ],
+    "sha256": "8a34470292bcc26280e80d83f111930918dd2fc269fbf5265c11c473cc0be3a0"
+  },
+  "original13.jpg": {
+    "width": 4884,
+    "height": 2956,
+    "author": "ScareCriterion12",
+    "date": "2018-08-22",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐寺观音阁正面2018.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁正面2018.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/96/独乐寺观音阁正面2018.jpg",
+    "regions": [
+      {
+        "feature": "西南上檐全景",
+        "xywh": [
+          708,
+          241,
+          527,
+          200
+        ],
+        "observation": "侧影供早期状态校对"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          3604,
+          1280,
+          391,
+          171
+        ],
+        "observation": "两只和内侧低矮残段"
+      }
+    ],
+    "sha256": "11c9dd2badaf4267942470db6ceb4b53c0befcbdf27e1eecb13fc268604d4de8"
+  },
+  "9.jpg": {
+    "width": 1702,
+    "height": 1276,
+    "author": "Patrick20242023",
+    "date": "2024-01-08",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "title": "独乐寺观音阁“观音之阁”匾.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁“观音之阁”匾.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8c/独乐寺观音阁“观音之阁”匾.jpg",
+    "regions": [
+      {
+        "feature": "南立面瓦口",
+        "xywh": [
+          0,
+          0,
+          1702,
+          110
+        ],
+        "observation": "多枚圆形瓦当和弧形板瓦。画面上缘略切去顶端"
+      },
+      {
+        "feature": "南立面瓦当纹饰",
+        "xywh": [
+          1060,
+          0,
+          600,
+          80
+        ],
+        "observation": "连续六枚圆形纹样可比较"
+      },
+      {
+        "feature": "觀音之閣",
+        "xywh": [
+          455,
+          153,
+          760,
+          882
+        ],
+        "observation": "含护板和卷边"
+      }
+    ],
+    "sha256": "843fdd683488bffbcc129629b6e1b2acd41eacce189affdf06e6d6b52ad05dff"
+  },
+  "7.jpg": {
+    "width": 1080,
+    "height": 1080,
+    "author": "Patrick20242023",
+    "date": "2024-01-08",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "独乐寺观音阁.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺观音阁.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/95/独乐寺观音阁.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          760,
+          336,
+          280,
+          104
+        ],
+        "observation": "小于主片。四小兽和前端人形可见"
+      }
+    ],
+    "sha256": "90d1472cc053e33aec3a6048040e8697c22b8a5cb7cb1521caf5ad9fd579f844"
+  },
+  "3.jpg": {
+    "width": 1024,
+    "height": 685,
+    "author": "danmairen",
+    "date": "2007-12-15",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "title": "Dule_temple_-_panoramio_-_danmairen.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Dule_temple_-_panoramio_-_danmairen.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/89/Dule_temple_-_panoramio_-_danmairen.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          630,
+          0,
+          277,
+          98
+        ],
+        "observation": "早期侧影。可辨骑人"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          756,
+          250,
+          217,
+          150
+        ],
+        "observation": "早期侧影。可辨三处小兽位置"
+      }
+    ],
+    "sha256": "0774affb0cda1b5a2b9a89e2f10624389334b0e39c2221e56be80b0afce22c67"
+  },
+  "5.jpg": {
+    "width": 2048,
+    "height": 1536,
+    "author": "Benny",
+    "date": "2008-09-30",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "title": "天津蓟县独乐寺观音阁.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:天津蓟县独乐寺观音阁.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/51/天津蓟县独乐寺观音阁.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          1560,
+          0,
+          445,
+          160
+        ],
+        "observation": "过曝。可辨肢体轮廓"
+      },
+      {
+        "feature": "东南腰檐全景",
+        "xywh": [
+          1700,
+          546,
+          348,
+          170
+        ],
+        "observation": "最内一只小兽高度明显较低。分辨率不足以确认断裂状态"
+      }
+    ],
+    "sha256": "279a4f791fe10ee4a58214f5a0f3bd7ea799785f0a5c9ce5c1fd5e68e435559d"
+  },
+  "6.jpg": {
+    "width": 992,
+    "height": 664,
+    "author": "Redpipe",
+    "date": "2013-03-09",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "title": "独乐寺.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:独乐寺.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c9/独乐寺.jpg",
+    "regions": [
+      {
+        "feature": "东南上檐全景",
+        "xywh": [
+          668,
+          0,
+          208,
+          110
+        ],
+        "observation": "可见背上人形和前端人像"
+      }
+    ],
+    "sha256": "8e0b2369e42f6430a2bcf6abc4170f8663558d340cd438d971ba4c7ebe57e7f1"
+  },
+  "original16.jpg": {
+    "width": 590,
+    "height": 447,
+    "author": "梁思成",
+    "date": "1930s",
+    "license": "Public domain",
+    "license_url": null,
+    "title": "观音阁远望梁思成摄.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:观音阁远望梁思成摄.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/85/观音阁远望梁思成摄.jpg",
+    "regions": [
+      {
+        "feature": "全阁历史远景",
+        "xywh": [
+          64,
+          55,
+          466,
+          300
+        ],
+        "observation": "仅作历史屋顶轮廓参照"
+      }
+    ],
+    "sha256": "ab3c4e1f62fde0c893ab1eac0da9de82b00ecb7d9733c2388818e6714e7ff4de"
+  },
+  "full1.jpg": {
+    "width": 4000,
+    "height": 3000,
+    "author": "EditQ",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "Avalokitesvara Pavilion 2.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Avalokitesvara_Pavilion_2.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/33/Avalokitesvara_Pavilion_2.jpg",
+    "regions": [
+      {
+        "feature": "普門香界",
+        "xywh": [
+          1353,
+          874,
+          1558,
+          498
+        ],
+        "observation": "内匾，包含两处托件"
+      }
+    ],
+    "sha256": "528aa64de9c37fbfe57427989be8e56d1edc5e6c51d3c540ce1ae2a6216c990e"
+  }
+}

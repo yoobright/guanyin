@@ -1,3 +1,4 @@
+import {ornaments} from './ornaments.mjs'
 // The four sloping aprons meet along straight plan diagonals. At the upper
 // break, the front and rear fields continue to the ridge and enclose two gables.
 export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette}){
@@ -17,6 +18,10 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
   geo.setIndex(idx);geo.computeVertexNormals();geo.userData.fixed=true
   return mesh(g,m,geo)
  }
+ const cap=new T.CircleGeometry(.094,20)
+ const puv=cap.attributes.uv
+ for(let j=0;j<puv.count;j++)puv.setXY(j,.5+(puv.getX(j)-.5)*.88,.5-(puv.getY(j)-.5)*.97)
+ cap.userData.fixed=true
  function bell(g,x,y,z){
   let b=group(g,x,y,z,pi/4)
   cyl(b,'iron',0,-.138,0,.014,.323,.014,6)
@@ -27,19 +32,6 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
   blade.moveTo(0,0);blade.quadraticCurveTo(.055,-.06,.119,-.06);blade.lineTo(.098,-.159);blade.lineTo(0,-.249)
   blade.lineTo(-.098,-.159);blade.lineTo(-.119,-.06);blade.quadraticCurveTo(-.055,-.06,0,0)
   mesh(b,'bronze',new T.ExtrudeGeometry(blade,{depth:.016,bevelEnabled:false,curveSegments:3}),0,-.676,0)
- }
- function beast(g,p,a,n){
-  let b=group(g,...p,a)
-  if(n===0){
-   box(b,'ridge',0,.036,0,.293,.084,.257)
-   lathe(b,'slate',0,0,0,[[.145,.071],[.113,.176],[.072,.246],[.12,.299],[.082,.417],[.051,.436],[.033,.489],[0,.51]],8)
-  }else{
-   orb(b,'slate',0,.128,0,.107,.112,.172)
-   beam(b,'slate',[0,.152,.064],[0,.324,.119],.101,.083,true)
-   orb(b,'slate',0,.328,.154,.08,.066,.12)
-   for(let s of signs)beam(b,'ridge',[s*.042,.34,.112],[s*.064,.424,.094],.048,.009,true)
-   beam(b,'slate',[0,.148,-.1],[0,.295,-.251],.074,.015,true)
-  }
  }
  function chi(g,x,y,z,a,s=1){
   let b=group(g,x,y,z,a);b.scale.setScalar(s)
@@ -72,7 +64,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
      return [...point(x,t,dy),x/1.94,(t*1.12)/2.28]
     },back)
    }
-   for(let [m,dz,y,h,b] of [['red',.02,-.135,.202,.11],['dark',.39,-.296,.145,.12],['red',.935,-.364,.137,.14]]){
+   for(let [m,dz,y,h,b] of [['red',.059,-.192,.175,.107],['dark',.39,-.296,.145,.12],['red',.935,-.364,.137,.14]]){
     let len=w-dz
     for(let k=0;k<42;k++){
      let a=len*(k/21-1),b1=a+len/21
@@ -81,17 +73,18 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    let nt=Math.round(w*2/.32),step=w*2/nt
    for(let j=0;j<nt;j++){
-    let x=(j+.5)*step-w,last=w-Math.abs(x),length=last>=L?end:last
+    const tipTile=j===0||j===nt-1
+    let x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
     let n=Math.max(1,Math.ceil(length/.50)),tone=.88+.26*rand()
     grid(side,'tile',6,n,(u,v)=>{
-     let t=(length+.079)*v-.073
+     let t=(length+.079)*v-.073-(tipTile?.084*(1-v):0)
      const a=pi*u,xx=x-.103*cos(a)
      return [...point(xx,t,.019+.11*sin(a)),u*.24+(j%8)*.21,t*1.092/2.28,tone]
     })
-    let y=point(x,-.07)[1]
-    cyl(side,'ridge',x,y+.018,.079,.109,.059,.109,12).rotation.x=pi/2
-    cyl(side,'slate',x,y+.018,.114,.079,.016,.079,10).rotation.x=pi/2
-    cyl(side,'edge',x,y+.018,.126,.034,.015,.034,8).rotation.x=pi/2
+    let shift=tipTile?.084:0,y=point(x,-.07-shift)[1]
+    cyl(side,'ridge',x,y+.018,.079+shift,.109,.059,.109,16).rotation.x=pi/2
+    cyl(side,'mortar',x,y+.018,.112+shift,.097,.012,.095,20).rotation.x=pi/2
+    mesh(side,'wadang',cap,x,y+.018,.119+shift)
     let b=x+step*.5
     if(j<nt-1)grid(side,'ridge',6,1,(u,v)=>[b+(u-.5)*step,point(b,0)[1]-.067*sin(pi*u)-.026-v*.028,.086-.14*v,u*.2,v*.12])
     let start=Math.min(length,high?3.65:3.73)
@@ -108,14 +101,13 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    // A corner belongs to the right-hand end of one face only.
    let hp=(t,y)=>point(w-t,t,y)
-   for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'ridge'],[.293,.096,.393,'edge'],[.366,.091,.224,'slate']]){
+   for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.282,.034,.398,'lip'],[.31,.036,.313,'ring'],[.35,.053,.342,'mortar'],[.39,.042,.36,'lip']]){
     for(let k=0;k<16;k++){
      let l=L/16
-     beam(side,m,hp(k*l-.014,offset),hp((k+1)*l,offset),h,b)
+     beam(side,m,hp(k*l-.014,offset),hp((k+1)*l+.014,offset),h,b)
     }
    }
-   for(let j=0;j<4;j++)beast(side,hp(.175+.414*j,.417),pi/4,j)
-   chi(side,...hp(1.988,.332),-pi/4,.535)
+   ornaments(side,hp,high,i)
    for(let t of [.305,1.056])bell(side,...hp(t,-.493))
    if(!high){
     for(let [m,dy,h,dep] of [['ridge',.117,.285,.329],['edge',.255,.071,.374],['ridge',.397,.265,.29],['edge',.563,.081,.312]])box(side,m,0,Y+rise(L)+dy,-L,2*width(L)+.295,h,dep,.93)

@@ -1,4 +1,4 @@
-"""Create tileable material maps and a few outlines for the two nameboards."""
+"""Create tileable material maps and two outlines for the viewer seal."""
 from pathlib import Path
 import json, numpy as np
 from PIL import Image
@@ -40,12 +40,12 @@ class Outline(BasePen):
 letters={}
 for fp in sorted(Path('node_modules/@fontsource/lxgw-wenkai-tc/files').glob('*-700-normal.woff')):
     font=TTFont(fp)
-    for ch in '觀音之閣具足圓成獨樂':
+    for ch in '獨樂':
         gn=font.getBestCmap().get(ord(ch))
         if not gn or ch in letters:continue
         gs=font.getGlyphSet()
         pen=Outline(gs)
         gs[gn].draw(pen)
         letters[ch]=pen.lines
-assert len(letters)==10, letters.keys()
+assert len(letters)==2, letters.keys()
 (out/'letters.json').write_text(json.dumps(letters,ensure_ascii=False))

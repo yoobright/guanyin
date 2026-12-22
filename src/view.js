@@ -22,18 +22,24 @@ const modes={
  corner:['东南转角',42,-14,6.4,[10.36,14.56,7.66],7.7],
  lower:['下檐铺作',-17,-11,5.3,[6.79,5.99,8.02],6.7],
  deck:['平座',18,-4.5,6.7,[3.63,10.52,8.02],9.4],
- plaque:['觀音之閣',0,-10,5.2,[0,14.35,8.63],6.1],
- scroll:['具足圓成',0,-7,4.3,[0,5.27,8.24],6.5],
+ plaque:['觀音之閣',0,-30,4.45,[0,14.37,8.4],3.95],
+ scroll:['具足圓成',0,-12,2.97,[0,5.38,8.07],4.72],
+ inner:['普門香界',0,-7,2.35,[0,5.39,4.2],3.95],
  gate:['隔扇',-22,1,5.65,[4.62,2.97,7.16],6.7],
  top:['歇山顶',32,30,24,[0,19.23,.25],39],
  gable:['山花',71,15,13.1,[7.54,19.28,0],18.8],
  ridge:['正脊鸱吻',22,9,5,[7.53,21.97,.2],6],
+ beasts:['东南上檐',-32,3,2.8,[12.32,17.45,9.33],5.68],
+ westbeasts:['西南上檐',32,3,2.8,[-12.32,17.45,9.33],5.68],
+ skirtbeasts:['东南下檐',-28,5,2.36,[12.62,8.53,9.63],4.46],
+ westskirt:['西南下檐',28,5,2.36,[-12.62,8.53,9.63],4.46],
+ mask:['套兽',-14,-2,1.29,[13.75,16.98,10.76],1.89],
  bell:['风铎',34,-1,4,[12.93,16.46,9.97],5],
  deity:['全像',0,0,23.9,[0,8.47,-.18],14],
  face:['面部',9,-4,5.7,[0,14.24,.27],5.9],
  lotus:['莲座',20,7,5.79,[0,2.58,.17],8.7]
 }
-const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck'],plaque:['plaque','scroll','gate'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
+const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
 let active='all',family='all',clay=false,cut=false,spread=0,labels=false,spinning=false
 let software=false,request=0,anim=null,dirty=true,lighting=true,prev=0,ortho=false
 const settings={az:-35,el:42,cloud:18}
@@ -57,7 +63,7 @@ function prepare(){
  renderer.localClippingEnabled=true
  renderer.setClearColor(0,0)
  renderer.shadowMap.enabled=true
- renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
+ renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(26,1,.055,450)
@@ -65,7 +71,7 @@ function prepare(){
  controls.enableDamping=true;controls.dampingFactor=.13
  controls.rotateSpeed=.66;controls.zoomSpeed=1.06
  controls.minDistance=.56;controls.maxDistance=320
- controls.maxPolarAngle=1.87
+ controls.maxPolarAngle=2.36
  controls.screenSpacePanning=true;controls.zoomToCursor=true
  controls.addEventListener('change',()=>queue())
  controls.addEventListener('start',()=>{anim=null;setSpin(false)})
@@ -144,9 +150,9 @@ function select(key,instant=false,history=true){
  for(let [name,obj] of Object.entries(layers)){
   obj.visible=family==='deity'?name==='statue':active==='well'?!['roof','upper'].includes(name):true
  }
- cut=family==='section'&&key!=='well'
- cuts[0].constant=.69
- $('offset').value=.7
+ cut=(family==='section'&&key!=='well')||key==='inner'
+ cuts[0].constant=key==='inner'?5.4:.7
+ $('offset').value=cuts[0].constant
  spread=0;$('spread').value=0
  if(key==='all'){clay=false;labels=false}
  setLayer()
@@ -215,7 +221,8 @@ function draw(time){
 const features=[
  ['歇山顶','roof',7.4,21.97,0,'top',1],
  ['上檐铺作','upper',-6.34,14.45,7.98,'joint',-1],
- ['觀音之閣','upper',0,14.4,8.72,'plaque',1],
+ ['觀音之閣','upper',0,14.4,8.4,'plaque',1],
+ ['角兽','roof',12.68,17.5,9.68,'beasts',1],
  ['平座','gallery',9.14,11,8.48,'deck',1],
  ['下檐铺作','hall',-6.85,6.46,8.46,'lower',-1],
  ['台基','base',11.9,.8,10.26,'front',1],
@@ -266,6 +273,10 @@ async function loadModel(){
   node.traverse(obj=>{
    if(!obj.isMesh)return
    const orig=new T.MeshLambertMaterial({map:obj.material.map,vertexColors:true,side:T.DoubleSide})
+   // Preserve detail on shaded inscription panels without altering the wood.
+   if(['guanyin','juzu','pumen'].includes(obj.material.name)){
+    orig.emissiveMap=orig.map;orig.emissive.setScalar(.115)
+   }
    orig.userData.ambient={value:0}
    orig.onBeforeCompile=shader=>{
     shader.uniforms.interior=orig.userData.ambient
@@ -364,8 +375,16 @@ const photos=[
  [2,'南面对照','EditQ','Avalokitesvara_Pavilion.jpg','by-sa','左右拖动分界线，比较台基、柱头与两道檐口。模型视角按照片估算，镜头畸变与前景遮挡会影响重合程度。','front'],
  [8,'南面全景','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','全阁外观分作两层，平座以下还藏着一层。上、下檐之间的细长角柱在两侧都能看到。','front'],
  [4,'东南望阁','Xin','Guanyin_Pavilion_of_Dule_Temple.JPG','by-sa','从东南侧看，歇山顶两端的山花收在檐口之内。下檐沿山面转折，檐角下悬有风铎。','top'],
- [9,'上檐匾额','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','右列「觀音」，左列「之閣」。方匾向下微倾，匾的两侧可以看到出跳的铺作。模型以楷体重排匾文。','plaque'],
- [24,'十一面观音','Patrick20242023','辽代十一面观音.jpg','by-sa','主像立于阁心，衣带从肩部垂至莲座。仰视可见楼层沿像身四周退让，留下贯穿三层的空井。','deity']
+ [9,'上檐匾额','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','右列「觀音」，左列「之閣」。方匾向下微倾，匾的两侧可以看到出跳的铺作。匾心、落款和卷边取自这张照片。','plaque'],
+ [24,'十一面观音','Patrick20242023','辽代十一面观音.jpg','by-sa','主像立于阁心，衣带从肩部垂至莲座。仰视可见楼层沿像身四周退让，留下贯穿三层的空井。','deity'],
+ [18,'下檐匾额','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','「具足圓成」四字从右往左读。模型保留了蓝地的斑驳与雕花外框。香炉尖挡住的下沿用另一张斜拍照片补齐。图为局部。','scroll'],
+ [1,'内匾','EditQ','Avalokitesvara_Pavilion_2.jpg','by-sa','「普門香界」悬于内槽。可见上方的小印和下沿两处托件。模型打开局部剖切，以便从正面观察。图为局部。','inner'],
+ [28,'东南上檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','从右至左看，檐尖的人像伸出一臂，身后依次有四只蹲兽和张口仰首的大兽。图为 2020 年照片局部。','beasts'],
+ [48,'西南上檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','与另一侧相比，靠近大兽的一件仅余下半截。向下看，套兽包着角梁的端头。图为局部。','westbeasts'],
+ [38,'东南下檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','檐端坐像后面有两只完整的蹲兽，第三只残缺。白色人像位于大兽背上。图为局部。','skirtbeasts'],
+ [58,'西南下檐','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','树枝掩映下可以辨出三只蹲兽，最前的坐像朝向檐外。图为局部。','westskirt'],
+ [54,'套兽','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','在最外一排瓦当下方，角梁端头微微上翘。与 2020 年的照片相比，大兽背上人像在此图中不明显。图为局部。','mask'],
+ [64,'下檐侧影','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','沿屋脊自右向左可见坐像、蹲兽与大兽。图为局部，模型取其侧影与表面颜色。','skirtbeasts']
 ]
 function photo(i){
  let [n,t,author,file,lic,desc,mode]=photos[i]
@@ -380,7 +399,7 @@ function photo(i){
 }
 $('swipe').oninput=e=>$('overlay').style.setProperty('--split',e.target.value+'%')
 photos.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[1];b.onclick=()=>photo(i);$('tabs').append(b)})
-$('photos').onclick=()=>{panel();setSpin(false);photo(({deity:4,plaque:3,top:2})[family]||0);$('album').showModal()}
+$('photos').onclick=()=>{panel();setSpin(false);const i=photos.findIndex(p=>p[6]===active);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
 $('about').onclick=()=>{panel();setSpin(false);$('info').showModal()}
 $$('dialog').forEach(d=>{d.querySelector('.dismiss').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})})
 window.addEventListener('hashchange',()=>select(location.hash.slice(1),false,false))
