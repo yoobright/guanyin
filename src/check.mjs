@@ -3,11 +3,13 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import validator from 'gltf-validator'
 import {MeshoptDecoder} from 'meshoptimizer'
+import {charts,tile} from './ceramics-layout.mjs'
+import {jointRect,atlasSize} from './joint-uv.mjs'
 
 const ext='EXT_meshopt_compression'
-const details={wood:['column','joint'],statue:['statue'],boards:['guanyin','juzu','pumen'],ornaments:['ceramics']}
+const details={wood:['column','joint'],statue:['statue'],boards:['guanyin','juzu','pumen'],ornaments:['ceramics','hip']}
 const layers={
- guanyin:['upper'],juzu:['hall'],pumen:['hall'],ceramics:['roof','skirt'],wadang:['roof','skirt'],
+ guanyin:['upper'],juzu:['hall'],pumen:['hall'],ceramics:['roof','skirt'],hip:['roof','skirt'],wadang:['roof','skirt'],
  column:['hall','mezzanine','upper'],joint:['hall','mezzanine','upper']
 }
 const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\r?\n/).slice(1).map(row=>{
@@ -15,9 +17,25 @@ const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\
  return {title,author,license,licenseURL,url}
 })
 
+const joinery=Array.from({length:17},(_,i)=>jointRect(i))
+function rectAt(list,x,y){
+ const index=list.findIndex(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h)
+ assert(index>=0,'UV outside the material atlas')
+ return index
+}
 function checkAtlas(name,indices,uv,scale){
- const columns=name==='ceramics'?4:3,rows=name==='ceramics'?4:1
- const cell=i=>Math.floor(uv[i]*scale*columns)+columns*Math.floor(uv[i+1]*scale*rows)
+ const cells=new Uint8Array(uv.length/2)
+ for(let i=0;i<cells.length;i++){
+  const u=uv[2*i]*scale,v=uv[2*i+1]*scale
+  if(name==='joint')cells[i]=rectAt(joinery,u*atlasSize,v*atlasSize)
+  if(name==='hip')cells[i]=v<.375?0:v<.5?1:v<.625?2:3
+  if(name==='wadang')cells[i]=Math.floor(3*u)
+  if(name==='ceramics'){
+   const piece=Math.floor(u*4)+4*Math.floor(v*4)
+   cells[i]=piece*charts.length+rectAt(charts,(u*4%1)*tile,(v*4%1)*tile)
+  }
+ }
+ const cell=i=>cells[i/2]
  for(let i=0;i<indices.length;i+=3){
   const a=2*indices[i],b=2*indices[i+1],c=2*indices[i+2]
   if(cell(a)!==cell(b)||cell(a)!==cell(c))throw Error(name+' triangle crosses photo boundary at '+i/3)
@@ -47,7 +65,7 @@ async function read(file){
   const tex=material.pbrMetallicRoughness.baseColorTexture
   if(!tex){assert(!layers[name],key+' missing field texture');continue}
   assert(p.attributes.TEXCOORD_0!=null&&!(tex.texCoord??0),key+' missing UVs')
-  if(!file.endsWith('.gz')&&['ceramics','wadang'].includes(name)){
+  if(!file.endsWith('.gz')&&['ceramics','wadang','joint','hip'].includes(name)){
    const array=(id,Type)=>{
     const bytes=data(gl.bufferViews[gl.accessors[id].bufferView])
     return new Type(bytes.buffer,bytes.byteOffset,bytes.length/Type.BYTES_PER_ELEMENT)
@@ -77,7 +95,7 @@ for(const [name,storeys] of Object.entries(layers)){
  for(const layer of storeys)assert(source.primitives.has(layer+'/'+name),'Missing '+name+' on '+layer)
  assert(source.images.get(name).pixels.equals(fs.readFileSync('assets/field/'+name+'.jpg')),name+' field image mismatch')
 }
-console.log('7 field JPEGs, layer bindings, UVs and source licences verified')
+console.log(Object.keys(layers).length,'field JPEGs, layer bindings, UVs and source licences verified')
 
 // gltf-validator does not decompress this extension. Each generated accessor
 // has a dedicated compressed view. Decode every stream, including padding.
@@ -120,7 +138,7 @@ for(const part of ['guanyin',...Object.keys(details)]){
   assert.equal(ids.stride,idx.componentType===5125?4:2)
   const values=ids.stride===4?new Uint32Array(ids.raw.buffer):new Uint16Array(ids.raw.buffer)
   for(let j=0;j<values.length;j++)if(values[j]>=pos.count)throw Error(key+' index out of range at '+j)
-  if(['ceramics','wadang'].includes(name)){
+  if(['ceramics','wadang','joint','hip'].includes(name)){
    const tex=gl.materials[p.material].pbrMetallicRoughness.baseColorTexture
    const uv=new Int16Array(decoded[p.attributes.TEXCOORD_0].raw.buffer)
    checkAtlas(name,values,uv,tex.extensions.KHR_texture_transform.scale[0])

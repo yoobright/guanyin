@@ -9,7 +9,7 @@ const credits=Object.fromEntries(sourceRows.map(row=>{
  const [id,title,,,author,license,licenseURL,url]=row.split('\t')
  return [id.slice(4),{title,author,license,licenseURL,url}]
 }))
-const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],wadang:[9],joint:[9],column:[14,8]}
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2],hip:[8],wadang:[9],joint:[9],column:[14,8]}
 scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
@@ -31,6 +31,11 @@ for(let name of ['timber','wall','stone','tile','statue',...field]){
    extras.adaptation='Field texture combined with measured outlines of historical lettering, pigments and relief.'
    extras.study=name==='guanyin'?'https://www.sohu.com/a/776603808_356430':'https://www.toutiao.com/article/7209775390179607040'
   }
+  if(name==='ceramics'){
+   extras.adaptation='Profile photographs, reconstructed moulded relief, mineral wear and five projections per piece.'
+   extras.study='https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110'
+  }
+  if(name==='joint')extras.adaptation='Rectified field samples with reconstructed grain, lines and patches of surviving pigment.'
   let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}
  }
@@ -132,7 +137,8 @@ for(let layer of root.children){
   for(let j=a;j<b;j++){
    let base=(j-a)*4
    let factor=ao[j]/255
-   if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
+   if(g.name==='ceramics')factor=.12+factor*.88
+   else if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
    else if(field.includes(g.name))factor=.67+factor*.33
    if(g.name==='statue')factor=.42+factor*.58
    for(let k=0;k<3;k++){

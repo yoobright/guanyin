@@ -68,7 +68,9 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
  }
  // Rectangular boards have continuous mitres. Round rafters share a section
  // at each bend and have only two exposed ends, including the paler end grain.
- function run(g,m,path,h,d,round=false,end=m){
+ const hip=new T.MeshStandardMaterial({vertexColors:true})
+ hip.userData.tex='hip'
+ function run(g,m,path,h,d,round=false,end=m,course=null){
   const pts=path.map(a=>new V(...a)),last=pts.length-1
   const p=[],uv=[],colors=[],norm=[],idx=[],N=round?8:4,wood=palette[m].userData.tex==='timber'
   let along=0,prev=[]
@@ -87,6 +89,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    function add(j,n,s,t,color=m){
     p.push(...ring[j].toArray());norm.push(...n.toArray())
     uv.push(s,t)
+    if(course){colors.push(1,1,1);return p.length/3-1}
     const tint=palette[color].color,base=palette[m].color
     colors.push(tint.r/base.r,tint.g/base.g,tint.b/base.b)
     return p.length/3-1
@@ -94,8 +97,28 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    for(let j=0;j<N;j++){
     const l=(j+1)%N,t=along/(wood?3.36:2.75)
     const normal=radial[j].clone().add(radial[l]).normalize()
-    const start=round&&j?row[j-1][1]:add(j,round?radial[j]:normal,j*(h+d)/N,t)
-    const stop=add(l,round?radial[l]:normal,(j+1)*(h+d)/N,t)
+    let start,stop
+    if(course){
+     const onSide=j===0||j===2
+     const x=along/2.42
+     const strip=course.panel&&onSide&&k>course.panel?3:course.id
+     const top=[8,200,264,328][strip]/512,span=(strip===0||strip===3?175:47)/512
+     const reverse=j===2||j===3
+     start=add(j,normal,x,reverse?top+span:top)
+     stop=add(l,normal,x,reverse?top:top+span)
+     if(strip===3&&k===course.panel+1){
+      // Share the edge positions and normals but start a fresh panel UV.
+      prev[j]=prev[j].map((old,q)=>{
+       const id=p.length/3
+       p.push(...p.slice(3*old,3*old+3));norm.push(...norm.slice(3*old,3*old+3))
+       colors.push(1,1,1);uv.push(uv[old*2],top+(reverse?1-q:q)*span)
+       return id
+      })
+     }
+    }else{
+     start=round&&j?row[j-1][1]:add(j,round?radial[j]:normal,j*(h+d)/N,t)
+     stop=add(l,round?radial[l]:normal,(j+1)*(h+d)/N,t)
+    }
     row.push([start,stop])
     if(k){
      const [a,b]=prev[j]
@@ -105,13 +128,14 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    if(!k||k===last){
     const n=dir.clone().multiplyScalar(k?1:-1),a=p.length/3
     for(let j=0;j<N;j++){
-     add(j,n,radial[j].dot(side)*d*.5,radial[j].dot(up)*h*.5,k?m:end)
+     if(course)add(j,n,.16+.072*radial[j].dot(side),.18-.156*radial[j].dot(up))
+     else add(j,n,radial[j].dot(side)*d*.5,radial[j].dot(up)*h*.5,k?m:end)
      if(j>1)k?idx.push(a,a+j-1,a+j):idx.push(a,a+j,a+j-1)
     }
    }
    prev=row
   }
-  surface(g,m,p,uv,colors,idx,norm)
+  surface(g,course?hip:m,p,uv,colors,idx,norm)
  }
  function bell(g,x,y,z){
   let b=group(g,x,y,z,pi/4)
@@ -171,7 +195,8 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     const path=Array.from({length:2*steps+2},(_,k)=>point(cross(k,w-dz),dz,y))
     run(side,m,path,h,b)
    }
-   const radius=high?.084:.095,sequence=high?upperRow:lowerRow
+   // 0.175 m across the face in Liang, fig. 53.
+   const radius=.0875,sequence=high?upperRow:lowerRow
    for(let j=0;j<nt;j++){
     const tipTile=j===0||j===nt-1
     const x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
@@ -215,7 +240,8 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    let hp=(t,y)=>point(w-t,t,y)
    for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.282,.034,.398,'lip'],[.31,.036,.313,'ring'],[.35,.053,.342,'mortar'],[.39,.042,.36,'lip']]){
     const path=Array.from({length:17},(_,k)=>hp(k*L/16+(k===0?-.014:k===16?.014:0),offset))
-    run(side,m,path,h,b)
+    const course=offset<0?null:offset===.133?{id:0,panel:high?8:10}:{id:offset===.31?1:2}
+    run(side,m,path,h,b,false,m,course)
    }
    ornaments(side,hp,high,i)
    for(let t of [.305,1.056])bell(side,...hp(t,-.493))

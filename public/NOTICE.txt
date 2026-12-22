@@ -6,11 +6,26 @@
 https://www.sohu.com/a/776603808_356430
 下匾「具足圓成」 《天津蓟州城一日游之独乐寺》，今日头条
 https://www.toutiao.com/article/7209775390179607040
-角兽贴图提取可见侧影的颜色，去除天色并调节曝光。不易看清的背腹面借用同处陶面。八枚上檐瓦当经配准和调色后合成三种当面。
+八枚上檐瓦当经配准和调色后合成三种当面。
+ceramics.jpg 取自 Patrick20242023、ScareCriterion12 和 EditQ 的南面照片，hip.jpg 取自 ScareCriterion12 的南面照片，均按 CC BY-SA 4.0 发布。
+角兽以实拍侧影取色，按侧、前、后、顶、底分区。陶面纹理结合模型起伏、磨损和补绘纹样，背腹与遮挡处为推拟。垂脊灰缝和花饰按照片取样重建。
 column.jpg 取自 Patrick20242023 和 ScareCriterion12 的两张南面原照，按 CC BY-SA 4.0 发布。
 柱身取四条旧漆样本，减弱受光差异，错位拼接并补入程序木纹与细裂。剥蚀位置为展示性推拟。
 joint.jpg 取自 Patrick20242023 的上檐匾额近照，按 CC BY 4.0 发布。
-斗栱、卷头和枋面分 16 块校正取样，调整明暗与底色，并从同图横枋补充细纹。同类构件复用取样。
+斗栱、卷头和枋面从 16 处校正取样，调整明暗与底色。端面、侧面和底面分区映射，木理、卷纹与残彩线条局部补绘。同类构件复用取样。
+
+形制与纹样参照以下测绘与近照。仅用于辨识形态、配色与表面细节，未收录这些图像。
+梁思成《蓟县独乐寺观音阁山门考》，《中国营造学社汇刊》1932 年第 3 卷第 2 期，图 28、43、53
+https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110
+好人老乔《蓟州印象 独乐寺·白塔》 · 檐端武士与兽列
+https://www.meipian.cn/5nkecktd
+檐角影像 · 下檐骑者、甲衣、套兽、兽列残损与釉色
+https://www.douyin.com/video/7672708415827774131
+https://www.douyin.com/video/7607286851305478373
+https://www.douyin.com/video/7683387824980962122
+独乐寺 · 上下檐铺作残彩
+https://elkeid-me.github.io/posts/du-le-si
+
 实景及改编贴图分别按所列许可发布。GLB 的 images[].extras.sources 内也保存了改编贴图来源。
 
 Avalokitesvara Pavilion 2.jpg — EditQ · 普門香界内匾整板校正、门内实景图版

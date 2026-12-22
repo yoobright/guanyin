@@ -20,7 +20,7 @@ function attr(index,Type){
 // Absolute error in metres. Keep all faceted profiles and the building envelope.
 const levels={
  guanyin:['boards',.52,.004],pumen:['boards',1,0],juzu:['boards',1,0],
- ceramics:['ornaments',.24,.038],statue:['statue',.22,.019],
+ hip:['ornaments',1,0],ceramics:['ornaments',.23,.042],statue:['statue',.22,.019],
  column:['wood',.34,.004],joint:['wood',.62,.007]
 }
 function thumbnail(image,size){
@@ -77,7 +77,7 @@ function build(part){
    const image={...source.images[source.textures[m.index].source]}
    let pixels=data(image.bufferView)
    if(overview&&levels[src.name]){
-    const size={column:384,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
+    const size={joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
     pixels=thumbnail(pixels,size)
    }
    image.bufferView=gl.bufferViews.push(append(pixels))-1

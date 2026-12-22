@@ -34,7 +34,7 @@ export function bracket(T, kind, position, palette) {
     return m;
   }
   const ash=tint(faded,teal,.46), blue=tint(bluegrey,teal,.35);
-  const wash=tint(teal,wood,.36), pale=tint(faded,end,.5);
+  const pale=tint(faded,end,.5);
   // The individual solids below have their local grain along X; dou use Y for the cut stack.
   function add(frame, name, geom, material, x, y, z, angle=0) {
     if (geom.attributes.color) {
@@ -175,24 +175,6 @@ export function bracket(T, kind, position, palette) {
     const left=extend && side<0 ? -cap : -half;
     const right=extend && side>0 ? cap : half;
     add(frame,extend?'角'+name:name,shape(roll(left,right,t),depth,visible?.006:0),tone,x,y,z,tilt);
-    // 只残存一笔顺卷头走向的褪色边线，贴合木料表面，卷尾渐收。
-    if (visible && !tilt && name!=='慢栱') {
-      for (const s of [-1,1]) {
-        if (extend && s===side) continue;
-        const p=[],uv=[],idx=[],colors=[];
-        for (const [i,[u,v,width]] of [[.092,.69,0],[.147,.625,.014],[.32,.57,.019],[.61,.549,.012],[.775,.534,0]].entries()) {
-          for (const sign of width?[-1,1]:[0]) {
-            const a=s*half*(1-u), c=t*v+sign*width*.5;
-            p.push(a,c,0);uv.push(a,c);
-            const k=[1.25,.92,.77,1.06,1.26][i];
-            colors.push(k,k,k);
-          }
-        }
-        for(const [a,b,c] of [[0,1,2],[1,3,2],[2,3,4],[3,5,4],[4,5,6],[5,7,6]])
-          idx.push(a,s>0?c:b,s>0?b:c);
-        add(frame,'随栱残彩',buffer(p,uv,idx,colors),wash,x,y,z+depth/2+.001);
-      }
-    }
     if (endBlocks) {
       if (extend && z>1.14) {
         bowl(frame,side*(half+cap)*.5,y+t,z,small,top-y-t,small*.93);
@@ -251,7 +233,14 @@ export function bracket(T, kind, position, palette) {
         const line=x=>lowerFace+(z-x)*tilt;
         const tailY=line(-back);
         const crown=Math.min(2.10,tailY+t);
-        const edge=z+.086;
+        // 梁思成《蓟县独乐寺观音阁山门考》图 43 及正文。
+        // 正身昂嘴的直斜面与昂底成 35 度，转角沿用局部推拟。
+        const toe=tip-.011;
+        // The elevation calibration in export.mjs compresses this storey.
+        const scaleY=(15.795-13.81)/(16.99-14.52);
+        const slope=Math.tan(Math.atan(tilt*scaleY)+35*Math.PI/180)/scaleY;
+        const heel=diagonal?z+.139:toe-(t-.037-.042)/(slope-tilt);
+        const edge=heel-.053;
         const p=[
           [-back,tailY+.018],[-back+.14,line(-back+.14)], [edge,line(edge)],
           [edge,line(edge)+t],[-back+.20,crown],[-back,crown-.022]
@@ -260,8 +249,8 @@ export function bracket(T, kind, position, palette) {
         const piece=[
           [edge,line(edge)],[tip-.056,line(tip-.056)-.013],
           [tip-.009,line(tip)-.010],[tip,line(tip)+.006],
-          [tip-.011,line(tip)+.042],[z+.139,line(z+.139)+t-.037],
-          [z+.119,line(z+.119)+t],[edge,line(edge)+t]
+          [toe,line(toe)+.042],[heel,line(heel)+t-.037],
+          [heel-.020,line(heel-.020)+t],[edge,line(edge)+t]
         ];
         go('昂嘴',piece,pale);
       } else {

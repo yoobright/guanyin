@@ -27,4 +27,4 @@ export async function readPack(key){
  const {scene}=await loader.parseAsync(bytes.buffer,'')
  return scene
 }
-export const materials={column:'wood',joint:'wood',ceramics:'ornaments',statue:'statue',guanyin:'boards',juzu:'boards',pumen:'boards'}
+export const materials={column:'wood',joint:'wood',ceramics:'ornaments',hip:'ornaments',statue:'statue',guanyin:'boards',juzu:'boards',pumen:'boards'}

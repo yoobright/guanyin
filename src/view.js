@@ -17,7 +17,7 @@ const modes={
  section:['正剖',0,4,35.6,[0,10.82,0],34],
  oblique:['斜剖',26,11,38,[0,10.3,0],37],
  well:['空井俯视',12,73,20.5,[0,7,0],28],
- joint:['上檐柱头',25,-14,4.45,[6.31,14.59,7.78],5.38],
+ joint:['上檐柱头',25,-14,3.16,[6.31,14.59,7.78],3.58],
  pillar:['檐柱',21,-4,6.81,[6.725,3.15,7.27],4.34],
  foot:['柱础',26,-6,1.56,[6.725,1.24,7.26],1.98],
  post:['撑柱',32,-9,2.24,[11.74,6.88,8.82],2.79],
@@ -35,7 +35,9 @@ const modes={
  westbeasts:['西南上檐',32,3,2.8,[-12.32,17.45,9.33],5.68],
  skirtbeasts:['东南下檐',-28,5,2.36,[12.62,8.53,9.63],4.46],
  westskirt:['西南下檐',28,5,2.36,[-12.62,8.53,9.63],4.46],
- mask:['套兽',-14,-2,1.29,[13.75,16.98,10.76],1.89],
+ mask:['套兽',-29,-6,.91,[13.66,17.021,10.68],1.17],
+ rider:['垂兽',-37,3,1.55,[11.765,8.885,8.78],1.59],
+ guardian:['甲士',-37,1,1.08,[13.333,8.593,10.343],.97],
  wadang:['上檐瓦当',4,-8,.54,[.011,15.805,10.696],.85],
  lowtiles:['下檐瓦当',-5,-8,.57,[.155,7.267,10.629],.88],
  bell:['风铎',34,-1,4,[12.93,16.46,9.97],5],
@@ -43,7 +45,7 @@ const modes={
  face:['面部',9,-4,5.7,[0,14.24,.27],5.9],
  lotus:['莲座',20,7,5.79,[0,2.58,.17],8.7]
 }
-const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck','pillar','foot','post'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','wadang','lowtiles','bell'],deity:['deity','face','lotus']}
+const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck','pillar','foot','post'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask','rider','guardian'],top:['top','gable','ridge','wadang','lowtiles','bell'],deity:['deity','face','lotus']}
 let active='all',family='all',clay=false,cut=false,spread=0,labels=false,spinning=false
 let software=false,request=0,anim=null,dirty=true,lighting=true,prev=0,ortho=false
 const settings={az:-35,el:42,cloud:18}
@@ -172,6 +174,8 @@ function select(key,instant=false,history=true){
  $('options').hidden=menus[family].length<2
  $('active').textContent=modes[active][0]
  if(!model)return
+ if(family==='beasts')requestDetail('ornaments')
+ if(family==='joint')requestDetail('wood')
  changeCamera(family==='front')
  let goal=v(...t),dir=new T.Spherical(ortho?110:span/(2*Math.tan(camera.fov*deg/2)),(90-el)*deg,az*deg)
  if(ortho){camera.zoom=(camera.top-camera.bottom)/span;camera.updateProjectionMatrix()}
@@ -183,6 +187,7 @@ function select(key,instant=false,history=true){
 }
 let lastShadows=''
 function setLayer(){
+ $('restore').hidden=!clay
  $('cut').setAttribute('aria-pressed',cut);$('clay').setAttribute('aria-pressed',clay)
  $('labels').setAttribute('aria-pressed',labels);$('offsetBox').hidden=!cut
  $('spreadVal').textContent=spread+'%'
@@ -207,10 +212,10 @@ function setLayer(){
 // round tile. Concentrate it on the eave in the two tile presets.
 let shadowView=''
 function focusSun(){
- const preset=(active==='wadang'||active==='lowtiles')&&currentSpan()<2.5&&controls.target.distanceTo(v(...modes[active][4]))<1.6?active:''
+ const preset=['wadang','lowtiles','mask','rider','guardian'].includes(active)&&currentSpan()<2.5&&controls.target.distanceTo(v(...modes[active][4]))<1.6?active:''
  if(shadowView===preset)return
  shadowView=preset
- const cam=sun.shadow.camera,r=preset?4:24
+ const cam=sun.shadow.camera,r=preset?3:24
  sun.target.position.copy(preset?v(...modes[preset][4]):v(0,10,0))
  Object.assign(cam,{left:-r,right:r,top:r,bottom:-r})
  cam.updateProjectionMatrix()
@@ -287,10 +292,13 @@ function zoom(mult){
 }
 // Swap only the requested group. The entire overview remains usable while
 // each optional pack loads, including after a failed or superseded request.
+const early={}
 function requestDetail(key){
  if(detailStatus[key])return
  detailStatus[key]=body.dataset[key]='loading'
- readPack(key).then(asset=>{
+ const pending=early[key]||readPack(key)
+ delete early[key]
+ pending.then(asset=>{
   mount(asset,key)
   detailStatus[key]=body.dataset[key]='ready'
   setLayer()
@@ -301,21 +309,31 @@ function requestDetail(key){
  })
 }
 // Zoom-to-cursor can leave the orbit pivot deep inside the building.
-// Judge board size and visibility in the actual camera projection.
+// Test the visible detail in screen space, including elevation views.
 const panels=[['upper',v(0,14.4,8.4),2.2],['hall',v(0,5.4,8.08),3.08],['hall',v(0,5.4,4.2),2.54]]
+const corners=[],brackets=[]
+for(const sign of [-1,1]){
+ for(const side of [-1,1]){
+  corners.push(['roof',v(sign*12.32,17.45,side*9.33),3.5],['skirt',v(sign*12.62,8.53,side*9.63),3])
+ }
+ for(const [layer,y,w,d] of [['upper',14.6,9.64,6.6],['hall',6,10.1,7.13]]){
+  for(const x of [-1,-.65,-.23,.23,.65,1])brackets.push([layer,v(x*w,y,sign*(d+1)),2.6])
+  for(const z of [-.5,0,.5])brackets.push([layer,v(sign*(w+1),y,z*d),2.6])
+ }
+}
 const screen=v()
-function boardInFrame(){
- camera.updateMatrixWorld()
- for(const [layer,center,w] of panels){
-  if(!layers[layer].visible||camera.position.z<center.z||cut&&center.z>cuts[0].constant)continue
+function inFrame(regions,limit,margin=1){
+ for(const [layer,center,w] of regions){
+  if(!layers[layer].visible||cut&&center.z>cuts[0].constant)continue
+  if(regions===panels&&camera.position.z<center.z)continue
   screen.copy(center)
   screen.y+=layers[layer].position.y
   screen.applyMatrix4(camera.matrixWorldInverse)
   if(screen.z>=0)continue
   const height=camera.isOrthographicCamera?currentSpan():-2*screen.z*Math.tan(camera.fov*deg/2)
-  if(height>14)continue
+  if(height>limit)continue
   screen.applyMatrix4(camera.projectionMatrix)
-  if(Math.abs(screen.x)<1+w/(height*camera.aspect)&&Math.abs(screen.y)<1+w/height)return true
+  if(Math.abs(screen.x)<margin+w/(height*camera.aspect)&&Math.abs(screen.y)<margin+w/height)return true
  }
  return false
 }
@@ -324,16 +342,21 @@ function updateDetail(){
  const close=span<13
  const timber=layers.hall.visible||layers.upper.visible||layers.mezzanine.visible
  const focusLayer=({joint:'upper',corner:'upper',pillar:'hall',foot:'hall',post:'hall',lower:'hall',deck:'mezzanine',gate:'hall'})[active]
- const ceramicLayer=['skirtbeasts','westskirt'].includes(active)?'skirt':'roof'
+ const ceramicLayer=['skirtbeasts','westskirt','rider','guardian'].includes(active)?'skirt':'roof'
  const boardLayer=active==='plaque'?'upper':active==='inner'||active==='scroll'?'hall':null
- const nearBoards=timber&&boardInFrame()
+ camera.updateMatrixWorld()
+ const nearBoards=timber&&inFrame(panels,14)
+ const free=family==='front'||family==='all'
+ body.classList.toggle('closeup',free&&span<19)
+ const nearCorner=free&&inFrame(corners,9,.7)
+ const nearJoint=free&&timber&&!nearCorner&&inFrame(brackets,9,.62)
  const enabled={
   statue:layers.statue.visible&&(family==='deity'||family==='section'||(close&&Math.abs(q.x)<3.1&&Math.abs(q.z)<3)),
   ornaments:family==='beasts'?layers[ceramicLayer].visible:
-    family!=='joint'&&close&&Math.abs(q.x)>9&&Math.abs(q.z)>6.5&&(layers.roof.visible||layers.skirt.visible),
+    nearCorner||family!=='joint'&&close&&Math.abs(q.x)>9&&Math.abs(q.z)>6.5&&(layers.roof.visible||layers.skirt.visible),
   boards:boardLayer?layers[boardLayer].visible:nearBoards,
   wood:focusLayer?layers[focusLayer].visible:
-    timber&&close&&!boardLayer&&family!=='top'&&family!=='deity'&&family!=='beasts'&&q.y<17&&(Math.abs(q.x)>3||Math.abs(q.z)>2)
+    nearJoint||timber&&close&&!boardLayer&&family!=='top'&&family!=='deity'&&family!=='beasts'&&q.y<17&&(Math.abs(q.x)>3||Math.abs(q.z)>2)
  }
  for(const key in enabled){
   if(enabled[key])requestDetail(key)
@@ -360,7 +383,12 @@ function mount(asset,detail){
    obj.userData.slot=materials[obj.material.name]
    obj.userData.detail=!!detail
    obj.visible=!detail
-   const orig=new T.MeshLambertMaterial({map:obj.material.map,vertexColors:true,side:T.DoubleSide})
+   const props={map:obj.material.map,vertexColors:true,side:T.DoubleSide}
+   // Use relief only on demand. The same physical surface scale is retained
+   // as the camera comes closer and the light moves across the eave.
+   const pottery=detail&&obj.material.name==='ceramics'
+   const orig=pottery?new T.MeshPhongMaterial({...props,specular:0x242728,shininess:19,
+     bumpMap:props.map,bumpScale:.004}):new T.MeshLambertMaterial(props)
    // Preserve detail on shaded inscription panels without altering the wood.
    if(['guanyin','juzu','pumen'].includes(obj.material.name)){
     orig.emissiveMap=orig.map;orig.emissive.setScalar(.19)
@@ -379,7 +407,7 @@ function mount(asset,detail){
     #include <opaque_fragment>`)
    }
    if(orig.map){
-    const decorated=['boards','ornaments'].includes(obj.userData.slot)||obj.material.name==='wadang'
+    const decorated=['boards','ornaments'].includes(obj.userData.slot)||['wadang','joint','column'].includes(obj.material.name)
     orig.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),decorated?8:software?1:3)
    }
    obj.castShadow=true;obj.receiveShadow=true
@@ -392,7 +420,16 @@ function mount(asset,detail){
  }
 }
 async function loadModel(){
- const asset=await readPack('guanyin')
+ const first=location.hash.slice(1)
+ // A direct detail link can start its second request alongside the overview.
+ // Only mount after the layer containers have been created.
+ const pack=menus.beasts.includes(first)?'ornaments':menus.joint.includes(first)?'wood':null
+ const overview=readPack('guanyin')
+ if(pack&&!window.inlineData){
+  early[pack]=readPack(pack)
+  early[pack].catch(()=>{}) // handled in requestDetail after the base mesh
+ }
+ const asset=await overview
  model=new T.Group()
  mount(asset)
  scene.add(model)
@@ -439,6 +476,7 @@ $$('.close').forEach(b=>b.onclick=()=>panel())
 $('labels').onclick=()=>{labels=!labels;setLayer()}
 $('showAll').onclick=()=>{for(let obj of Object.values(layers))obj.visible=true;setLayer()}
 $('cut').onclick=()=>{cut=!cut;setLayer()}
+$('restore').onclick=()=>{clay=false;setLayer()}
 $('clay').onclick=()=>{clay=!clay;setLayer()}
 $('spread').oninput=e=>{
  const next=+e.target.value
@@ -481,6 +519,7 @@ const photos=[
  [49,'门侧柱脚','Patrick20242023','独乐寺辽代观音阁正面.jpg','by-sa','沿门框向下看，柱脚与台明相接。低矮的柱础局部被遮住，模型按可见的外缘推拟。','foot'],
  [39,'檐角撑柱','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','东南下檐转角。画面右侧是独立撑柱，柱身削棱，柱顶逐层收折，向上托住角梁。','post']
 ]
+const survey='https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page='
 function photo(i){
  let [n,t,author,file,lic,desc,mode]=photos[i]
  const plate=$('sheet').querySelector('img')
@@ -489,6 +528,13 @@ function photo(i){
  $('swipe').value=50;$('overlay').style.setProperty('--split','50%')
  $('real').src=window.inlinePhotos?.[n]||'photos/'+n+'.jpg';$('real').alt=t
  $('photoName').textContent=t;$('description').textContent=desc
+ const drawing=menus.beasts.includes(mode)?[110,'图 53 观音阁瓦饰']:
+  mode==='joint'?[91,'图 43 上檐柱头']:mode==='pillar'?[74,'图 28 下层柱头']:null
+ if(drawing){
+  const link=document.createElement('a')
+  link.href=survey+drawing[0];link.target='_blank';link.textContent='梁思成 · '+drawing[1]
+  $('description').append(' ',link)
+ }
  $('author').textContent=author+' · Wikimedia Commons';$('author').href='https://commons.wikimedia.org/wiki/File:'+file
  $('license').textContent='CC '+lic.toUpperCase()+' 4.0';$('license').href='https://creativecommons.org/licenses/'+lic+'/4.0/'
  $('match').onclick=()=>{$('album').close();select(mode)}
@@ -496,7 +542,7 @@ function photo(i){
 }
 $('swipe').oninput=e=>$('overlay').style.setProperty('--split',e.target.value+'%')
 photos.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[1];b.onclick=()=>photo(i);$('tabs').append(b)})
-$('photos').onclick=()=>{panel();setSpin(false);const related=({lower:'pillar',corner:'post',deck:'front',wadang:'plaque',lowtiles:'skirtbeasts'})[active]||active;const i=photos.findIndex(p=>p[6]===related);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
+$('photos').onclick=()=>{panel();setSpin(false);const related=({lower:'pillar',corner:'post',deck:'front',wadang:'plaque',lowtiles:'skirtbeasts',rider:'skirtbeasts',guardian:'skirtbeasts'})[active]||active;const i=photos.findIndex(p=>p[6]===related);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
 $('about').onclick=()=>{panel();setSpin(false);$('info').showModal()}
 $$('dialog').forEach(d=>{d.querySelector('.dismiss').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})})
 window.addEventListener('hashchange',()=>select(location.hash.slice(1),false,false))

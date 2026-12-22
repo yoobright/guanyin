@@ -53,6 +53,31 @@ with sync_playwright() as pw:
         page.click('#plus')
     page.wait_for_selector('body[data-boards=ready]')
     assert loads.count('boards.glb.gz')==1,loads
+    # Inspect the actual image uploads. A decoded but hidden detail mesh
+    # will never reach texSubImage2D and must fail this test.
+    page.add_init_script("""
+      window.uploads=[]
+      const proto=WebGL2RenderingContext.prototype
+      for (const name of ['texImage2D','texSubImage2D']) {
+        const upload=proto[name]
+        proto[name]=function(...args){
+          const src=args.at(-1)
+          if(src?.width && src?.height) uploads.push([src.width,src.height])
+          return upload.apply(this,args)
+        }
+      }
+    """)
+    start=len(loads)
+    page.goto('http://127.0.0.1:3000/?corner#beasts')
+    page.wait_for_selector('body[data-ready=true][data-ornaments=ready]')
+    page.wait_for_function('uploads.some(([w,h])=>w===3072 && h===3072)')
+    assert sorted(loads[start:])==['guanyin.glb.gz','ornaments.glb.gz'],loads
+    assert not page.is_visible('#refining')
+    page.click('[data-mode=joint]')
+    page.wait_for_selector('body[data-wood=ready]')
+    page.wait_for_function('uploads.some(([w,h])=>w===2048 && h===2048)')
+    assert loads[start:].count('wood.glb.gz')==1,loads
+    print('WebGL texture uploads',page.evaluate('uploads'),flush=True)
     assert not errors,errors
     print('Transparent gzip, 503 fallback, retry, JS decompression, mobile controls and plaque zoom passed',flush=True)
     browser.close()

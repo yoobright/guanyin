@@ -16,7 +16,7 @@
 | 斗栱 | 上檐柱头、东南转角、下檐铺作、平座、檐柱、柱础、撑柱 |
 | 匾额 | 觀音之閣、具足圓成、普門香界、隔扇 |
 | 屋顶 | 歇山顶、山花、正脊鸱吻、上檐瓦当、下檐瓦当、风铎 |
-| 角兽 | 东南、西南两角的上下檐兽列与套兽 |
+| 角兽 | 东南、西南两角的上下檐兽列，另有套兽、垂兽和甲士近景 |
 | 观音 | 全像、面部、莲座 |
 | 实景 | 查看选中部位的实拍照片。南立面可拖动分界线对照实景与模型 |
 
@@ -46,6 +46,13 @@ SAMPLES=48 npm run model
 
 ## 参考与授权
 
-建筑参考梁思成《蓟县独乐寺观音阁山门考》、[《中国古代建筑史》第三卷](https://books.google.com/books?id=w7kyAQAAIAAJ)及 [The Guanyin Pavilion of the Dule Temple](https://link.springer.com/rwe/10.1007/978-981-99-5009-6_10394)。图录界面参考 [佛宫寺释迦塔](https://github.com/yoobright/shijia)。
+梁思成《蓟县独乐寺观音阁山门考》刊于《中国营造学社汇刊》1932 年第 3 卷第 2 期。可在「实景」中打开对应图页。
+
+- [卷首图三《观音阁西面立面图》](https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=7) 中，甲士与垂兽之间，上檐有四只走兽，下檐有三只。南面两角的残损可与图录中的实拍照片对照。
+- [图 53《观音阁瓦饰》](https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110) 绘有披甲武士、走兽、垂兽与套兽。模型按南面实拍取色，参照[檐角近照](https://www.meipian.cn/5nkecktd)补绘鳞片、卷鬃和甲衣。瓦当直径取图示的 17.5 厘米。
+- [图 28 下层柱头](https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=74)与[图 43 上檐柱头](https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=91)可对照两层铺作。上檐柱头的昂嘴与昂底成 35° 角。斗栱按端面、侧面和底面分别贴图，残彩依据现状照片补绘。
+- [原刊第 86 页](https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=115) 记录了调查时所见的清式彩画。图录表现今日檐下的旧漆及残色，辽代原有配色尚未确定。
+
+其他建筑资料包括 [《中国古代建筑史》第三卷](https://books.google.com/books?id=w7kyAQAAIAAJ) 及 [The Guanyin Pavilion of the Dule Temple](https://link.springer.com/rwe/10.1007/978-981-99-5009-6_10394)。图录界面参考 [佛宫寺释迦塔](https://github.com/yoobright/shijia)。
 
 实拍照片、纹理、字体和软件的署名及许可见 [NOTICE.txt](public/NOTICE.txt)。

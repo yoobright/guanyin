@@ -46,6 +46,9 @@ with sync_playwright() as pw:
     assert p.locator('#parts input:checked').count()==8
     p.click('#clay');p.click('#cut');p.locator('#offset').fill('2.5');p.locator('#spread').fill('35')
     p.locator('#layersPanel .close').click()
+    assert p.is_visible('#restore')
+    p.click('#restore')
+    assert not p.is_visible('#restore') and p.get_attribute('#clay','aria-pressed')=='false'
     p.click('#sun');p.locator('#el').fill('17')
     assert p.inner_text('#elVal')=='17°'
     p.click('#defaultSun');p.click('#sun')
@@ -65,16 +68,23 @@ with sync_playwright() as pw:
                 options.nth(i).click()
                 p.click('#photos')
                 assert p.inner_text('#photoName')==title
+                if title in ('上檐铺作','下檐与柱') or mode=='beasts':
+                    page={'上檐铺作':'91','下檐与柱':'74'}.get(title,'110')
+                    assert p.get_attribute('#description a','href').endswith('?page='+page)
                 p.locator('#album .dismiss').click()
             print('timber views ok',flush=True)
         if mode in ['plaque','beasts']:
             options=p.locator('#options button')
-            expected=['上檐匾额','下檐匾额','内匾'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽']
+            expected=['上檐匾额','下檐匾额','内匾'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽','东南下檐','东南下檐']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
+            if mode=='beasts':assert options.count()==len(expected)
             for i,title in enumerate(expected):
                 options.nth(i).click()
                 p.click('#photos')
                 assert p.inner_text('#photoName')==title
+                if title in ('上檐铺作','下檐与柱') or mode=='beasts':
+                    page={'上檐铺作':'91','下檐与柱':'74'}.get(title,'110')
+                    assert p.get_attribute('#description a','href').endswith('?page='+page)
                 p.locator('#album .dismiss').click()
             assert p.get_attribute('#cut','aria-pressed')==('true' if mode=='plaque' else 'false')
         if mode=='top':
