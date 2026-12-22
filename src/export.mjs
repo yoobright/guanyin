@@ -27,6 +27,10 @@ for(let name of ['timber','wall','stone','tile','statue',...field]){
  if(name!=='statue'){
   const file=fs.readFileSync((field.includes(name)?'assets/field/':'assets/maps/')+name+'.jpg')
   const extras=sources[name]&&{adaptation:'Cropped and mapped to architectural geometry. Projection, local exposure adjustment and merging where applicable.',sources:sources[name].map(n=>credits[n])}
+  if(name==='guanyin'||name==='juzu'){
+   extras.adaptation='Field texture combined with measured outlines of historical lettering, pigments and relief.'
+   extras.study=name==='guanyin'?'https://www.sohu.com/a/776603808_356430':'https://www.toutiao.com/article/7209775390179607040'
+  }
   let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}
  }
@@ -102,7 +106,8 @@ for(let g of Object.values(groups)){
     col[vp*3+k]=[mat.color.r,mat.color.g,mat.color.b][k]
     col[vp*3+k]*=(c?c.array[c.itemSize*j+k]:1)*intensity*(statue?1:k===0?1:k===1?1-tint*.56:1-tint)
    }
-   uv[vp*2]=Math.round(u*2048)/2048;uv[vp*2+1]=Math.round(v*2048)/2048
+   const precision=photo?8192:2048
+   uv[vp*2]=Math.round(u*precision)/precision;uv[vp*2+1]=Math.round(v*precision)/precision
   }
  }
 }

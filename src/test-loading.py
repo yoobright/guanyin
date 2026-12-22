@@ -3,6 +3,7 @@ from pathlib import Path
 from gzip import decompress
 from playwright.sync_api import sync_playwright
 
+Path('scratch').mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     page=browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
@@ -43,6 +44,15 @@ with sync_playwright() as pw:
     page.click('#options button:last-child')
     page.screenshot(path='scratch/verify-mobile-post.png')
     assert page.get_attribute('body','data-family')=='joint'
+    page.set_viewport_size({'width':780,'height':500})
+    page.goto('http://127.0.0.1:3000/?elevation#front')
+    page.wait_for_selector('body[data-ready=true]')
+    assert page.get_attribute('body','data-family')=='front'
+    assert 'boards.glb.gz' not in loads,loads
+    for _ in range(5):
+        page.click('#plus')
+    page.wait_for_selector('body[data-boards=ready]')
+    assert loads.count('boards.glb.gz')==1,loads
     assert not errors,errors
-    print('Transparent gzip, 503 fallback, retry, JS decompression and mobile detail controls passed',flush=True)
+    print('Transparent gzip, 503 fallback, retry, JS decompression, mobile controls and plaque zoom passed',flush=True)
     browser.close()

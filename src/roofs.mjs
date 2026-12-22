@@ -3,6 +3,15 @@ import {ornaments} from './ornaments.mjs'
 // break, the front and rear fields continue to the ridge and enclose two gables.
 export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette}){
  const pi=Math.PI, sin=Math.sin,cos=Math.cos,signs=[-1,1],V=T.Vector3
+ function surface(g,m,p,uv,colors,idx,normals){
+  let geo=new T.BufferGeometry()
+  for(let [key,array,size] of [['position',p,3],['uv',uv,2],['color',colors,3]])geo.setAttribute(key,new T.Float32BufferAttribute(array,size))
+  geo.setIndex(idx)
+  if(normals)geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+  else geo.computeVertexNormals()
+  geo.userData.fixed=true
+  return mesh(g,m,geo)
+ }
  function grid(g,m,n,k,point,back=false){
   let p=[],idx=[],uv=[],colors=[]
   for(let j=0;j<=k;j++)for(let i=0;i<=n;i++){
@@ -13,15 +22,97 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     if(back)idx.push(a,c,b,c,d,b);else idx.push(a,b,c,c,b,d)
    }
   }
-  let geo=new T.BufferGeometry()
-  for(let [key,array,size] of [['position',p,3],['uv',uv,2],['color',colors,3]])geo.setAttribute(key,new T.Float32BufferAttribute(array,size))
-  geo.setIndex(idx);geo.computeVertexNormals();geo.userData.fixed=true
-  return mesh(g,m,geo)
+  return surface(g,m,p,uv,colors,idx)
  }
- const cap=new T.CircleGeometry(.094,20)
- const puv=cap.attributes.uv
- for(let j=0;j<puv.count;j++)puv.setXY(j,.5+(puv.getX(j)-.5)*.88,.5-(puv.getY(j)-.5)*.97)
- cap.userData.fixed=true
+ // Keep the disc circular across the changes of vertical scale applied in
+ // export.mjs. Both the rear rim and the first barrel course use this curve.
+ const levels=[[5.1,5.1],[7.56,7.445],[9.21,9.385],[14.52,13.81],[16.99,15.795],[21.72,21.37]]
+ function height(y,i=0){
+  const j=1-i
+  for(let k=1;k<levels.length;k++){
+   const a=levels[k-1],b=levels[k]
+   if(y<=b[i])return a[j]+(y-a[i])*(b[j]-a[j])/(b[i]-a[i])
+  }
+  return y
+ }
+ const upperRow=[0,1,2,0,1,0,0],lowerRow=[2,2,2,1,1,2,0]
+ // 20 sides at the eave only. The annular wall meets the front disk and
+ // the tile, leaving just the lower half of the rear surface exposed.
+ function endTile(g,x,y,shift,r,slot,tone){
+  const p=[],uv=[],colors=[],norm=[],idx=[],h=height(y)
+  function ring(j,z,rho,light,front){
+   const a=pi*j/10,c=cos(a),s=sin(a),dy=height(h+s*r*rho,1)-y
+   p.push(r*c*rho,dy,z)
+   norm.push(...(front?[0,0,front]:[c,s,0]))
+   const t=44/96*(z===0?.80:rho)
+   if(front<0)uv.push((slot+.5+c*.21)/3,.84-s*.047)
+   else uv.push((slot+.5+c*t)/3,.5-s*t)
+   const v=tone*light
+   colors.push(v,v,v)
+  }
+  ring(0,.046,0,1,1)
+  for(let j=0;j<20;j++){
+   ring(j,.041,1,.95,1)
+   idx.push(0,1+j,1+(j+1)%20)
+  }
+  for(let j=0;j<20;j++){
+   ring(j,.041,1,.9,0);ring(j,0,1,.67,0)
+   const a=21+2*j,b=21+2*((j+1)%20)
+   idx.push(a,a+1,b,b,a+1,b+1)
+  }
+  for(let j=10;j<=20;j++){
+   ring(j,0,1,.54,-1)
+   if(j>=12)idx.push(61,61+j-10,60+j-10)
+  }
+  surface(g,'wadang',p,uv,colors,idx,norm).position.set(x,y,.073+shift)
+ }
+ // Rectangular boards have continuous mitres. Round rafters share a section
+ // at each bend and have only two exposed ends, including the paler end grain.
+ function run(g,m,path,h,d,round=false,end=m){
+  const pts=path.map(a=>new V(...a)),last=pts.length-1
+  const p=[],uv=[],colors=[],norm=[],idx=[],N=round?8:4,wood=palette[m].userData.tex==='timber'
+  let along=0,prev=[]
+  for(let k=0;k<=last;k++){
+   if(k)along+=pts[k].distanceTo(pts[k-1])
+   const dir=pts[Math.min(last,k+1)].clone().sub(pts[Math.max(0,k-1)]).normalize()
+   const side=dir.clone().cross(new V(0,1,0)).normalize(),up=side.clone().cross(dir)
+   const ring=[],radial=[],row=[]
+   for(let j=0;j<N;j++){
+    const a=2*pi*j/N
+    const v=up.clone().multiplyScalar(round?cos(a):j===0||j===3?1:-1)
+    const w=side.clone().multiplyScalar(round?sin(a):j<2?1:-1)
+    radial.push(v.clone().add(w))
+    ring.push(pts[k].clone().addScaledVector(v,h/2).addScaledVector(w,d/2))
+   }
+   function add(j,n,s,t,color=m){
+    p.push(...ring[j].toArray());norm.push(...n.toArray())
+    uv.push(s,t)
+    const tint=palette[color].color,base=palette[m].color
+    colors.push(tint.r/base.r,tint.g/base.g,tint.b/base.b)
+    return p.length/3-1
+   }
+   for(let j=0;j<N;j++){
+    const l=(j+1)%N,t=along/(wood?3.36:2.75)
+    const normal=radial[j].clone().add(radial[l]).normalize()
+    const start=round&&j?row[j-1][1]:add(j,round?radial[j]:normal,j*(h+d)/N,t)
+    const stop=add(l,round?radial[l]:normal,(j+1)*(h+d)/N,t)
+    row.push([start,stop])
+    if(k){
+     const [a,b]=prev[j]
+     idx.push(a,b,start,start,b,stop)
+    }
+   }
+   if(!k||k===last){
+    const n=dir.clone().multiplyScalar(k?1:-1),a=p.length/3
+    for(let j=0;j<N;j++){
+     add(j,n,radial[j].dot(side)*d*.5,radial[j].dot(up)*h*.5,k?m:end)
+     if(j>1)k?idx.push(a,a+j-1,a+j):idx.push(a,a+j,a+j-1)
+    }
+   }
+   prev=row
+  }
+  surface(g,m,p,uv,colors,idx,norm)
+ }
  function bell(g,x,y,z){
   let b=group(g,x,y,z,pi/4)
   cyl(b,'iron',0,-.138,0,.014,.323,.014,6)
@@ -57,65 +148,84 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
   faceSides(g,X,Z,(side,w,d,i)=>{
    let end=high&&!(i%2)?Z:L, width=t=>w-Math.min(t,L)
    const point=(x,t,dy=0)=>[x,Y+rise(t)+tip(w-Math.abs(x),t)+dy,-t]
-   // Shadow boards and the continuous curved surface under the round tiles.
-   for(let [m,dy,back] of [['pantile',0,false],['wood',-.206,true]]){
-    grid(side,m,64,high?20:10,(u,v)=>{
-     let t=v*end,x=(2*u-1)*width(t)
+   // A single span covers the straight middle of each course. Keep the
+   // sampling dense only in the rising corners. Match rows at the hip.
+   const span=high?5.34:4.66,steps=high?11:8,nt=Math.round(w*2/.32),step=w*2/nt
+   function cross(k,half){
+    return k<=steps?-half+span*half/w*k/steps:half-span*half/w*(2*steps+1-k)/steps
+   }
+   const rows=high?8:5,extra=end>L?6:0
+   for(const [m,dy,back] of [['pantile',0,false],['wood',-.206,true]]){
+    grid(side,m,steps*2+1,rows+extra,(u,v,k,l)=>{
+     const t=l<=rows?L*l/rows:L+(end-L)*(l-rows)/extra,x=cross(k,width(t))
      return [...point(x,t,dy),x/1.94,(t*1.12)/2.28]
     },back)
    }
-   for(let [m,dz,y,h,b] of [['red',.059,-.192,.175,.107],['dark',.39,-.296,.145,.12],['red',.935,-.364,.137,.14]]){
-    let len=w-dz
-    for(let k=0;k<42;k++){
-     let a=len*(k/21-1),b1=a+len/21
-     beam(side,m,point(a,dz,y),point(b1,dz,y),h,b)
-    }
+   // Close the edge from the pan tiles down to the red fascia. This
+   // backing is visible between the curved lips from below the eaves.
+   grid(side,'pantile',steps*2+1,1,(u,v,k)=>{
+    const x=cross(k,w)
+    return [...point(x,0,-.134*v),x/1.94,.074*v,v?.65:.9]
+   },true)
+   for(const [m,dz,y,h,b] of [['red',.059,-.192,.175,.107],['dark',.39,-.296,.145,.12],['red',.935,-.364,.137,.14]]){
+    const path=Array.from({length:2*steps+2},(_,k)=>point(cross(k,w-dz),dz,y))
+    run(side,m,path,h,b)
    }
-   let nt=Math.round(w*2/.32),step=w*2/nt
+   const radius=high?.084:.095,sequence=high?upperRow:lowerRow
    for(let j=0;j<nt;j++){
     const tipTile=j===0||j===nt-1
-    let x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
-    let n=Math.max(1,Math.ceil(length/.50)),tone=.88+.26*rand()
-    grid(side,'tile',6,n,(u,v)=>{
-     let t=(length+.079)*v-.073-(tipTile?.084*(1-v):0)
-     const a=pi*u,xx=x-.103*cos(a)
-     return [...point(xx,t,.019+.11*sin(a)),u*.24+(j%8)*.21,t*1.092/2.28,tone]
+    const x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
+    const shift=tipTile?.084:0,startZ=.073+shift,y=point(x,-.07-shift)[1]+.018
+    const n=Math.ceil((length+startZ)/.88),tone=.88+.26*rand()
+    const slot=sequence[(j-Math.floor(nt/2)+70)%7]
+    endTile(side,x,y,shift,radius,slot,.55+.45*tone)
+    // Ten edges precisely match the exposed half of the circular rim.
+    // The next row transitions to the five edges needed farther upslope.
+    const p=[],uv=[],colors=[],idx=[],norm=[]
+    for(let k=0;k<=n;k++){
+     const t=(length+startZ+.006)*k/n-startZ,count=k?5:10
+     const base=p.length/3
+     for(let l=0;l<=count;l++){
+      const u=l/count,a=pi*u,c=cos(a),s=sin(a),xx=x-radius*c
+      const dy=height(height(y)+s*radius,1)-y
+      const yy=k?point(xx,t,.018+dy)[1]:y+dy
+      p.push(xx,yy,-t);uv.push(u*.24+(j%8)*.21,t*1.092/2.28);colors.push(tone,tone,tone)
+      const dx=(point(xx+.01,t)[1]-point(xx-.01,t)[1])*50
+      const dt=(point(xx,t+.01)[1]-point(xx,t-.01)[1])*50
+      norm.push(...new V(-c-s*dx,s,s*dt).normalize().toArray())
+      if(!k||!l)continue
+      const b=base+l-1
+      if(k===1){
+       const a=2*(l-1)
+       idx.push(a,a+1,b,b,a+1,b+1,a+1,a+2,b+1)
+      }else idx.push(b-6,b-5,b,b,b-5,b+1)
+     }
+    }
+    surface(side,'tile',p,uv,colors,idx,norm)
+    if(j<nt-1)grid(side,'ridge',4,2,(u,v,k,l)=>{
+     const xx=x+u*(step-(j===nt-2?.041:0)),arc=.018+.053*sin(pi*u)
+     const dy=l===2?.002:-arc-(l===0?.028:0)
+     return [xx,point(xx,0)[1]+dy,[.078,.086,-.012][l],u*.2,v*.085,[.88,1.27,.83][l]]
     })
-    let shift=tipTile?.084:0,y=point(x,-.07-shift)[1]
-    cyl(side,'ridge',x,y+.018,.079+shift,.109,.059,.109,16).rotation.x=pi/2
-    cyl(side,'mortar',x,y+.018,.112+shift,.097,.012,.095,20).rotation.x=pi/2
-    mesh(side,'wadang',cap,x,y+.018,.119+shift)
-    let b=x+step*.5
-    if(j<nt-1)grid(side,'ridge',6,1,(u,v)=>[b+(u-.5)*step,point(b,0)[1]-.067*sin(pi*u)-.026-v*.028,.086-.14*v,u*.2,v*.12])
-    let start=Math.min(length,high?3.65:3.73)
-    if(start>.47){
-     let f=point(x,.48,-.39),a=point(x,start,-.40)
-     beam(side,'wood',f,a,.151,.171,true)
-     beam(side,'faded',point(x,.412,-.395),f,.152,.156,true)
-    }
-    if(start>.13){
-     let f=point(x,.032,-.261)
-     beam(side,'wood',f,point(x,Math.min(1.95,start),-.29),.113,.111)
-     beam(side,'end',point(x,-.013,-.262),f,.105,.104)
-    }
+    const start=Math.min(length,high?3.65:3.73)
+    if(start>.47)run(side,'wood',[point(x,.412,-.395),point(x,start,-.40)],.152,.152,true,'faded')
+    if(start>.13)run(side,'wood',[point(x,-.013,-.262),point(x,Math.min(1.95,start),-.29)],.113,.111,false,'end')
    }
    // A corner belongs to the right-hand end of one face only.
    let hp=(t,y)=>point(w-t,t,y)
    for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.282,.034,.398,'lip'],[.31,.036,.313,'ring'],[.35,.053,.342,'mortar'],[.39,.042,.36,'lip']]){
-    for(let k=0;k<16;k++){
-     let l=L/16
-     beam(side,m,hp(k*l-.014,offset),hp((k+1)*l+.014,offset),h,b)
-    }
+    const path=Array.from({length:17},(_,k)=>hp(k*L/16+(k===0?-.014:k===16?.014:0),offset))
+    run(side,m,path,h,b)
    }
    ornaments(side,hp,high,i)
    for(let t of [.305,1.056])bell(side,...hp(t,-.493))
    if(!high){
-    for(let [m,dy,h,dep] of [['ridge',.117,.285,.329],['edge',.255,.071,.374],['ridge',.397,.265,.29],['edge',.563,.081,.312]])box(side,m,0,Y+rise(L)+dy,-L,2*width(L)+.295,h,dep,.93)
+    for(let [m,dy,h,dep] of [['ridge',.117,.285,.329],['edge',.255,.071,.374],['ridge',.397,.265,.29],['edge',.563,.081,.312]])box(side,m,0,Y+rise(L)+dy,-L,2*width(L)+.295,h,dep)
    }
   })
   if(high){
    let top=Y+rise(Z),A=X-L,B=Z-L,base=Y+rise(L)
-   function crest(z,y,width,h,depth,mat){box(g,mat,0,y,z,width,h,depth,.64)}
+   function crest(z,y,width,h,depth,mat){box(g,mat,0,y,z,width,h,depth)}
    for(const [m,y,h,d] of [['ridge',.083,.322,.66],['edge',.251,.095,.609],['slate',.449,.315,.418],['edge',.638,.102,.562],['ridge',.736,.104,.347]]){
     crest(0,top+y,A*2+.069,h,d,m)
    }
@@ -130,10 +240,8 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     const q=group(g,A*s,0,0,s*pi/2)
     for(let t of signs){
      for(let [m,dy,h,d] of [['ridge',.134,.318,.372],['edge',.298,.081,.413],['slate',.431,.218,.259],['ridge',.536,.071,.337],['red',-.321,.378,.219],['faded',-.522,.086,.237]]){
-      for(let k=0;k<14;k++){
-       let path=u=>[t*u*B,Y+rise(Z-u*B)+dy,-.032]
-       beam(q,m,path(k/14),path((k+1)/14),h,d)
-      }
+      const path=Array.from({length:9},(_,k)=>[t*k*B/8,Y+rise(Z-k*B/8)+dy,-.032])
+      run(q,m,path,h,d)
      }
      chi(q,t*B,base+.321,0,t===1?0:pi,.69)
      beam(q,'wood',[0,top-.445,-.113],[t*B,base-.148,-.113],.21,.134)
@@ -165,10 +273,8 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    for(let s of signs)for(let j=0;j<38;j++){
     let x=(j-18.5)*.368
-    for(let k=0;k<4;k++){
-     let z=k*1.68,a=Y+rise(Z-z)-.286,b=Y+rise(Z-z-1.68)-.286
-     beam(g,'faded',[x,a,z*s],[x,b,(z+1.68)*s],.124,.124,true)
-    }
+    const path=Array.from({length:5},(_,k)=>[x,Y+rise(Z-k*1.68)-.286,k*1.68*s])
+    run(g,'faded',path,.124,.124,true)
    }
    // Octagonal coffer above the figure, viewed from the well.
    const coffer=group(g,0,.96,0)

@@ -155,6 +155,6 @@ body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-fami
 @media(max-width:345px){body[data-family=beasts] #options button{font-size:11px;padding-inline:4px}}
 
 @media(max-width:560px){
- body[data-family=joint] #options{width:min(95vw,408px);flex-wrap:wrap;gap:1px}
- body[data-family=joint] #options button{flex:1 0 auto;padding:7px 2px;letter-spacing:0}
+ body:is([data-family=joint],[data-family=top]) #options{width:min(95vw,408px);flex-wrap:wrap;gap:1px}
+ body:is([data-family=joint],[data-family=top]) #options button{flex:1 0 auto;padding:7px 2px;letter-spacing:0}
 }

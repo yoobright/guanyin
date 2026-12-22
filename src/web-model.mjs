@@ -19,8 +19,8 @@ function attr(index,Type){
 }
 // Absolute error in metres. Keep all faceted profiles and the building envelope.
 const levels={
- guanyin:['boards',.042,.011],pumen:['boards',.04,.011],juzu:['boards',.07,.009],
- ceramics:['ornaments',.105,.016],statue:['statue',.22,.019],
+ guanyin:['boards',.52,.004],pumen:['boards',1,0],juzu:['boards',1,0],
+ ceramics:['ornaments',.24,.038],statue:['statue',.22,.019],
  column:['wood',.34,.004],joint:['wood',.62,.007]
 }
 function thumbnail(image,size){
@@ -39,7 +39,27 @@ function thumbnail(image,size){
  }
  return jpeg.encode({width,height,data},88).data
 }
-const ext='EXT_meshopt_compression',step=1/1280,unit=1/2048
+const ext='EXT_meshopt_compression',step=1/1280
+const texel=mat=>mat.name==='statue'||['timber','wall','stone','tile'].includes(mat.name)?1/2048:1/8192
+// Edge collapses can leave three collinear samples on a photo. Offset a
+// corner by a single fixed-point step, less than 1/20 of a thumbnail texel.
+function restoreUVs(ids,uv){
+ for(let pass=0;pass<5;pass++){
+  let flat=0
+  for(let i=0;i<ids.length;i+=3){
+   const a=2*ids[i],b=2*ids[i+1],c=2*ids[i+2]
+   if((uv[a]-uv[b])*(uv[c+1]-uv[b+1])!==(uv[a+1]-uv[b+1])*(uv[c]-uv[b]))continue
+   flat++
+   if(uv[b+1]!==uv[c+1])uv[a]++
+   else if(uv[b]!==uv[c])uv[a+1]++
+   else if(uv[a+1]!==uv[c+1])uv[b]++
+   else if(uv[a]!==uv[c])uv[b+1]++
+   else {uv[a]++;uv[b+1]++}
+  }
+  if(!flat)return
+ }
+ throw Error('Unresolved degenerate texture coordinates')
+}
 function build(part){
  const overview=part==='guanyin'
  const gl={asset:source.asset,scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{},{}],images:[],textures:[]}
@@ -56,10 +76,13 @@ function build(part){
   if(m){
    const image={...source.images[source.textures[m.index].source]}
    let pixels=data(image.bufferView)
-   if(overview&&levels[src.name])pixels=thumbnail(pixels,src.name==='column'?384:256)
+   if(overview&&levels[src.name]){
+    const size={column:384,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
+    pixels=thumbnail(pixels,size)
+   }
    image.bufferView=gl.bufferViews.push(append(pixels))-1
    m.index=gl.textures.push({source:gl.images.push(image)-1})-1
-   m.extensions={KHR_texture_transform:{scale:[unit,unit]}}
+   m.extensions={KHR_texture_transform:{scale:[texel(src),texel(src)]}}
   }
   const index=gl.materials.push(o)-1
   materials.set(src.name,index)
@@ -86,9 +109,9 @@ function build(part){
    const pos=attr(p.attributes.POSITION,Float32Array),normal=attr(p.attributes.NORMAL,Int8Array)
    const uv=p.attributes.TEXCOORD_0==null?null:attr(p.attributes.TEXCOORD_0,Float32Array)
    const colors=attr(p.attributes.COLOR_0,Uint8Array)
-   if(overview&&lod){
+   if(overview&&lod&&lod[1]<1){
     let e
-    ;[ids,e]=simplifier.simplify(ids,pos,3,Math.floor(ids.length*lod[1]/3)*3,lod[2],['ErrorAbsolute'])
+    ;[ids,e]=simplifier.simplify(ids,pos,3,Math.floor(ids.length*lod[1]/3)*3,lod[2],mat.name==='ceramics'?['ErrorAbsolute','Prune']:['ErrorAbsolute'])
     err=Math.max(e,err)
    }
    // Compact only. Retain the exporter's ordering by component, which helps
@@ -107,11 +130,12 @@ function build(part){
     }
     for(let k=0;k<4;k++)cs[4*j+k]=colors[4*i+k]
     if(uv)for(let k=0;k<2;k++){
-     const u=uv[2*i+k]/unit
+     const u=uv[2*i+k]/texel(mat)
      if(!Number.isInteger(u)||Math.abs(u)>32767)throw Error('UV precision')
      st[2*j+k]=u
     }
    }
+   if(overview&&mat.name==='ceramics')restoreUVs(ids,st)
    const attributes={POSITION:access(xyzw,8,'VEC3',5122,{min,max}),NORMAL:access(ns,4,'VEC3',5120,{normalized:true}),COLOR_0:access(cs,4,'VEC4',5121,{normalized:true})}
    if(uv)attributes.TEXCOORD_0=access(st,4,'VEC2',5122)
    const indices=count>=65535?access(ids,4,'SCALAR',5125):access(Uint16Array.from(ids),2,'SCALAR',5123)

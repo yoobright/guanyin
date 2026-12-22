@@ -1,12 +1,18 @@
-// Optional. Fetch the separate archive of public originals or verify a local copy.
+// Fetch missing texture originals and verify local copies against the credits.
 import fs from 'node:fs/promises'
 import {createHash} from 'node:crypto'
+import http from 'node:http'
 import {join} from 'node:path'
-const dir=process.argv[2]||'scratch/originals'
-const catalog=JSON.parse(await fs.readFile('assets/field/survey/sources.json','utf8'))
+const dir=process.argv[2]||'scratch/sources'
+const [header,...rows]=(await fs.readFile('assets/field/sources.tsv','utf8')).trim().split(/\r?\n/)
+const fields=header.split('\t')
+http.setGlobalProxyFromEnv?.()
 await fs.mkdir(dir,{recursive:true})
-for(const [file,{original,sha256}] of Object.entries(catalog)){
- const path=join(dir,file)
+for(const row of rows){
+ const cells=row.split('\t')
+ const {id,image_url:original,sha256}=Object.fromEntries(fields.map((name,i)=>[name,cells[i]]))
+ if(!/^full\d+$/.test(id)||!original||!/^[a-f0-9]{64}$/.test(sha256))throw Error('Invalid source record: '+id)
+ const file=id+'.jpg',path=join(dir,file)
  let data,exists=true
  try{data=await fs.readFile(path)}
  catch(e){
@@ -19,7 +25,4 @@ for(const [file,{original,sha256}] of Object.entries(catalog)){
  if(createHash('sha256').update(data).digest('hex')!==sha256)throw Error('Source differs from indexed original: '+file)
  if(!exists)await fs.writeFile(path,data,{flag:'wx'})
  console.log('Verified',file)
-}
-for(const file of ['sources.json','samples.csv','README.md']){
- await fs.copyFile('assets/field/survey/'+file,join(dir,file),fs.constants.COPYFILE_EXCL).catch(e=>{if(e.code!=='EEXIST')throw e})
 }

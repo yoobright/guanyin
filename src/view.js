@@ -24,9 +24,9 @@ const modes={
  corner:['东南转角',42,-14,6.4,[10.36,14.56,7.66],7.7],
  lower:['下檐铺作',-17,-11,5.3,[6.79,5.99,8.02],6.7],
  deck:['平座',18,-4.5,6.7,[3.63,10.52,8.02],9.4],
- plaque:['觀音之閣',0,-30,4.45,[0,14.37,8.4],3.95],
- scroll:['具足圓成',0,-12,2.97,[0,5.38,8.07],4.72],
- inner:['普門香界',0,-7,2.35,[0,5.39,4.2],3.95],
+ plaque:['觀音之閣',0,-27,3.96,[0,14.32,8.4],3.16],
+ scroll:['具足圓成',0,-12,2.56,[0,5.38,8.07],3.84],
+ inner:['普門香界',0,-7,1.96,[0,5.39,4.2],3.25],
  gate:['隔扇',-22,1,5.65,[4.62,2.97,7.16],6.7],
  top:['歇山顶',32,30,24,[0,19.23,.25],39],
  gable:['山花',71,15,13.1,[7.54,19.28,0],18.8],
@@ -36,12 +36,14 @@ const modes={
  skirtbeasts:['东南下檐',-28,5,2.36,[12.62,8.53,9.63],4.46],
  westskirt:['西南下檐',28,5,2.36,[-12.62,8.53,9.63],4.46],
  mask:['套兽',-14,-2,1.29,[13.75,16.98,10.76],1.89],
+ wadang:['上檐瓦当',4,-8,.54,[.011,15.805,10.696],.85],
+ lowtiles:['下檐瓦当',-5,-8,.57,[.155,7.267,10.629],.88],
  bell:['风铎',34,-1,4,[12.93,16.46,9.97],5],
  deity:['全像',0,0,23.9,[0,8.47,-.18],14],
  face:['面部',9,-4,5.7,[0,14.24,.27],5.9],
  lotus:['莲座',20,7,5.79,[0,2.58,.17],8.7]
 }
-const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck','pillar','foot','post'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','bell'],deity:['deity','face','lotus']}
+const menus={all:['all'],front:['front','east','back','west'],section:['section','oblique','well'],joint:['joint','corner','lower','deck','pillar','foot','post'],plaque:['plaque','scroll','inner','gate'],beasts:['beasts','westbeasts','skirtbeasts','westskirt','mask'],top:['top','gable','ridge','wadang','lowtiles','bell'],deity:['deity','face','lotus']}
 let active='all',family='all',clay=false,cut=false,spread=0,labels=false,spinning=false
 let software=false,request=0,anim=null,dirty=true,lighting=true,prev=0,ortho=false
 const settings={az:-35,el:42,cloud:18}
@@ -50,6 +52,7 @@ function queue(light=false){dirty=true;if(light===true)lighting=true;if(!request
 function updateLight(){
  const {az,el,cloud}=settings,u=cloud/100
  sun.position.set(48*Math.sin(az*deg)*Math.cos(el*deg),10+48*Math.sin(el*deg),48*Math.cos(az*deg)*Math.cos(el*deg))
+ sun.position.add(sun.target.position);sun.position.y-=10
  sun.color.set(el<24?0xffd7ab:0xffefd3)
  sun.intensity=(3.37-2.7*u)*(family==='section'?.8:1)
  sky.intensity=1.95+u*.92+(cut?.78:0)
@@ -130,7 +133,9 @@ function resize(){
 function changeCamera(flag){
  if(flag===ortho)return
  ortho=flag
- let span=currentSpan(),ratio=innerWidth/innerHeight
+ // Use a stable orthographic frustum even when a direct elevation link
+ // opens before the perspective camera has moved away from its target.
+ let span=flag?modes.front[3]:currentSpan(),ratio=innerWidth/innerHeight
  let next=flag?new T.OrthographicCamera(-span*ratio/2,span*ratio/2,span/2,-span/2,.05,500):new T.PerspectiveCamera(26,ratio,.045,450)
  let d=camera.position.clone().sub(controls.target).normalize()
  next.position.copy(controls.target).addScaledVector(d,flag?110:span/(2*Math.tan(13*deg)))
@@ -198,6 +203,21 @@ function setLayer(){
  updateLabels();queue(lastShadows!==signature)
  lastShadows=signature
 }
+// A fixed whole-building shadow map resolves only a few texels on a
+// round tile. Concentrate it on the eave in the two tile presets.
+let shadowView=''
+function focusSun(){
+ const preset=(active==='wadang'||active==='lowtiles')&&currentSpan()<2.5&&controls.target.distanceTo(v(...modes[active][4]))<1.6?active:''
+ if(shadowView===preset)return
+ shadowView=preset
+ const cam=sun.shadow.camera,r=preset?4:24
+ sun.target.position.copy(preset?v(...modes[preset][4]):v(0,10,0))
+ Object.assign(cam,{left:-r,right:r,top:r,bottom:-r})
+ cam.updateProjectionMatrix()
+ sun.shadow.normalBias=preset?.005:.037
+ sun.shadow.bias=preset?-.00004:-.00024
+ lighting=true
+}
 function draw(time){
  request=0
  if(!dirty&&!spinning&&!anim)return
@@ -212,6 +232,7 @@ function draw(time){
  if(spinning&&!anim)camera.position.sub(controls.target).applyAxisAngle(v(0,1,0),Math.min(.1,(time-prev)/1000)*.17).add(controls.target)
  prev=time
  controls.update()
+ if(!anim)focusSun()
  if(lighting){
   updateLight();lighting=false;renderer.shadowMap.needsUpdate=true
  }
@@ -279,6 +300,25 @@ function requestDetail(key){
   message('近景资源暂未载入，保留全阁精度')
  })
 }
+// Zoom-to-cursor can leave the orbit pivot deep inside the building.
+// Judge board size and visibility in the actual camera projection.
+const panels=[['upper',v(0,14.4,8.4),2.2],['hall',v(0,5.4,8.08),3.08],['hall',v(0,5.4,4.2),2.54]]
+const screen=v()
+function boardInFrame(){
+ camera.updateMatrixWorld()
+ for(const [layer,center,w] of panels){
+  if(!layers[layer].visible||camera.position.z<center.z||cut&&center.z>cuts[0].constant)continue
+  screen.copy(center)
+  screen.y+=layers[layer].position.y
+  screen.applyMatrix4(camera.matrixWorldInverse)
+  if(screen.z>=0)continue
+  const height=camera.isOrthographicCamera?currentSpan():-2*screen.z*Math.tan(camera.fov*deg/2)
+  if(height>14)continue
+  screen.applyMatrix4(camera.projectionMatrix)
+  if(Math.abs(screen.x)<1+w/(height*camera.aspect)&&Math.abs(screen.y)<1+w/height)return true
+ }
+ return false
+}
 function updateDetail(){
  const span=currentSpan(),q=controls.target
  const close=span<13
@@ -286,14 +326,14 @@ function updateDetail(){
  const focusLayer=({joint:'upper',corner:'upper',pillar:'hall',foot:'hall',post:'hall',lower:'hall',deck:'mezzanine',gate:'hall'})[active]
  const ceramicLayer=['skirtbeasts','westskirt'].includes(active)?'skirt':'roof'
  const boardLayer=active==='plaque'?'upper':active==='inner'||active==='scroll'?'hall':null
- const nearBoards=close&&Math.abs(q.x)<3.4&&q.z>3&&(!cut||q.z<cuts[0].constant)
+ const nearBoards=timber&&boardInFrame()
  const enabled={
   statue:layers.statue.visible&&(family==='deity'||family==='section'||(close&&Math.abs(q.x)<3.1&&Math.abs(q.z)<3)),
   ornaments:family==='beasts'?layers[ceramicLayer].visible:
     family!=='joint'&&close&&Math.abs(q.x)>9&&Math.abs(q.z)>6.5&&(layers.roof.visible||layers.skirt.visible),
-  boards:boardLayer?layers[boardLayer].visible:timber&&nearBoards,
+  boards:boardLayer?layers[boardLayer].visible:nearBoards,
   wood:focusLayer?layers[focusLayer].visible:
-    timber&&close&&!boardLayer&&family!=='deity'&&family!=='beasts'&&q.y<17&&(Math.abs(q.x)>3||Math.abs(q.z)>2)
+    timber&&close&&!boardLayer&&family!=='top'&&family!=='deity'&&family!=='beasts'&&q.y<17&&(Math.abs(q.x)>3||Math.abs(q.z)>2)
  }
  for(const key in enabled){
   if(enabled[key])requestDetail(key)
@@ -323,7 +363,7 @@ function mount(asset,detail){
    const orig=new T.MeshLambertMaterial({map:obj.material.map,vertexColors:true,side:T.DoubleSide})
    // Preserve detail on shaded inscription panels without altering the wood.
    if(['guanyin','juzu','pumen'].includes(obj.material.name)){
-    orig.emissiveMap=orig.map;orig.emissive.setScalar(.115)
+    orig.emissiveMap=orig.map;orig.emissive.setScalar(.19)
    }
    orig.userData.ambient={value:0}
    orig.onBeforeCompile=shader=>{
@@ -338,7 +378,10 @@ function mount(asset,detail){
     outgoingLight*=mix((1.-.939*max(inside,backWall))*(1.-eave*.245),1.,interior);
     #include <opaque_fragment>`)
    }
-   if(orig.map)orig.map.anisotropy=software?1:3
+   if(orig.map){
+    const decorated=['boards','ornaments'].includes(obj.userData.slot)||obj.material.name==='wadang'
+    orig.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),decorated?8:software?1:3)
+   }
    obj.castShadow=true;obj.receiveShadow=true
    obj.userData.layer=layer
 
@@ -423,7 +466,7 @@ const photos=[
  [2,'南面对照','EditQ','Avalokitesvara_Pavilion.jpg','by-sa','左右拖动分界线，比较台基、柱头与两道檐口。模型视角按照片估算，镜头畸变与前景遮挡会影响重合程度。','front'],
  [8,'南面全景','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','全阁外观分作两层，平座以下还藏着一层。上、下檐之间的细长角柱在两侧都能看到。','front'],
  [4,'东南望阁','Xin','Guanyin_Pavilion_of_Dule_Temple.JPG','by-sa','从东南侧看，歇山顶两端的山花收在檐口之内。下檐沿山面转折，檐角下悬有风铎。','top'],
- [9,'上檐匾额','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','右列「觀音」，左列「之閣」。方匾向下微倾，匾的两侧可以看到出跳的铺作。匾心、落款和卷边取自这张照片。','plaque'],
+ [9,'上檐匾额','Patrick20242023','独乐寺观音阁“观音之阁”匾.jpg','by','右列「觀音」，左列「之閣」。方匾向下微倾，匾的两侧可以看到出跳的铺作。匾面色彩和卷边取自这张照片，顶部可见一排瓦当。','plaque'],
  [24,'十一面观音','Patrick20242023','辽代十一面观音.jpg','by-sa','主像立于阁心，衣带从肩部垂至莲座。仰视可见楼层沿像身四周退让，留下贯穿三层的空井。','deity'],
  [18,'下檐匾额','ScareCriterion12','独乐寺观音阁2020.jpg','by-sa','「具足圓成」四字从右往左读。模型保留了蓝地的斑驳与雕花外框。香炉尖挡住的下沿用另一张斜拍照片补齐。图为局部。','scroll'],
  [1,'内匾','EditQ','Avalokitesvara_Pavilion_2.jpg','by-sa','「普門香界」悬于内槽。可见上方的小印和下沿两处托件。模型打开局部剖切，以便从正面观察。图为局部。','inner'],
@@ -453,7 +496,7 @@ function photo(i){
 }
 $('swipe').oninput=e=>$('overlay').style.setProperty('--split',e.target.value+'%')
 photos.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p[1];b.onclick=()=>photo(i);$('tabs').append(b)})
-$('photos').onclick=()=>{panel();setSpin(false);const related=({lower:'pillar',corner:'post',deck:'front'})[active]||active;const i=photos.findIndex(p=>p[6]===related);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
+$('photos').onclick=()=>{panel();setSpin(false);const related=({lower:'pillar',corner:'post',deck:'front',wadang:'plaque',lowtiles:'skirtbeasts'})[active]||active;const i=photos.findIndex(p=>p[6]===related);photo(i<0?({deity:4,plaque:3,top:2})[family]||0:i);$('album').showModal()}
 $('about').onclick=()=>{panel();setSpin(false);$('info').showModal()}
 $$('dialog').forEach(d=>{d.querySelector('.dismiss').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})})
 window.addEventListener('hashchange',()=>select(location.hash.slice(1),false,false))

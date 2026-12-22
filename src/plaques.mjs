@@ -1,9 +1,8 @@
 import * as T from 'three'
-import jpeg from 'jpeg-js'
-import fs from 'node:fs'
+import {upperU,upperV} from './board-layout.mjs'
 
-// The front, scroll cheeks and hanging apron share coordinates on the upper
-// photograph. No font data is used by the model.
+// Preserve the photographed contours and proportions without embossing
+// a dense vertex grid on every square centimetre of the painted field.
 const clamp=x=>Math.min(1,Math.max(0,x))
 function interp(path,x){
  for(let i=1;i<path.length;i++){
@@ -20,16 +19,13 @@ export function plaque(parent,name,{box,beam,cyl,orb}){
  b.rotation.x=upper?.585:inner?.105:.245
  const mat=new T.MeshStandardMaterial()
  mat.userData.tex=name
- const {width,height,data}=jpeg.decode(fs.readFileSync('assets/field/'+name+'.jpg'),{useTArray:true})
- const rgb=(u,v)=>{
-  const k=4*(Math.round(u)+width*Math.round(v))
-  return [data[k],data[k+1],data[k+2]]
- }
+ const uvAt=upper?(x,y)=>[upperU(x+.5)/upperU(760),upperV(y+.5)/upperV(882)]:
+  inner?(x,y)=>[(x+.5)/1550,(y+.5)/462]:(x,y)=>[(x+.5)/496,(y+.5)/224]
  function surface(nx,ny,point,reverse=false){
   const xyz=[],uv=[],index=[]
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
    const [x,y,z,u,v]=point(i/nx,j/ny)
-   xyz.push(x,y,z);uv.push((u+.5)/width,(v+.5)/height)
+   xyz.push(x,y,z);uv.push(...uvAt(u,v))
    if(i<nx&&j<ny){
     const a=j*(nx+1)+i,c=a+nx+1
     if(reverse)index.push(a,a+1,c,c,a+1,c+1)
@@ -42,17 +38,14 @@ export function plaque(parent,name,{box,beam,cyl,orb}){
   geo.setIndex(index);geo.computeVertexNormals();geo.userData.fixed=true
   b.add(new T.Mesh(geo,mat))
  }
- // Conservative relief proxy from pigment contrast. Both depth and support
- // profiles are estimates. Leave the original strokes, stains & seals in RGB.
+ // The carved side pieces, pendant and frame keep their relief in profile.
  const w=upper?1.86:inner?2.54:3.08,h=upper?2.49:inner?.785:1.48
  const d=inner?.084:.127
  box(b,inner?'ink':'dark',0,0,-d/2-.003,w,h,d)
  if(upper){
-  surface(156,172,(s,t)=>{
+  surface(4,6,(s,t)=>{
    const u=138+3*t+s*(481-3*t),v=155+t*(566-4*s)
-   const [r,g,k]=rgb(u,v)
-   const ink=clamp((g-r-6)/18)*clamp((185-r)/44)
-   return [(s-.5)*w,(.5-t)*h,.006+.009*ink,u,v]
+   return [(s-.5)*w,(.5-t)*h,.007,u,v]
   })
   // Projecting side pieces with the original uneven carved outline.
   const outer=[[0,64],[.05,71],[.1,80],[.15,83],[.18,77],[.21,84],[.24,72],[.275,70],[.29,74],[.31,66],[.34,63],[.365,67],[.39,61],[.412,59],[.435,61],[.455,55],[.51,55],[.525,62],[.54,54],[.564,55],[.58,67],[.61,66],[.63,70],[.65,68],[.69,71],[.70,77],[.76,74],[.79,79],[.84,78],[.87,85],[.9,83],[.95,99],[.98,91],[1,99]]
@@ -62,12 +55,12 @@ export function plaque(parent,name,{box,beam,cyl,orb}){
     const u=sign<0?136:623
     return [sign*(w/2+s*(.094+wide*.00057)),h*(.5-t),.001+s*(.12+.146*arc+(83-edge)*.003),u+sign*s*wide,155+561*t]
    }
-   surface(12,120,side,sign<0)
-   surface(1,120,(s,t)=>{
+   surface(3,80,side,sign<0)
+   surface(1,80,(s,t)=>{
     let [x,y,z,u,v]=side(1,t)
     return [x+sign*.036*s,y,z-.018*s,u+sign*3*s,v]
    },sign<0)
-   surface(5,120,(s,t)=>{
+   surface(2,80,(s,t)=>{
     const [x,y,z,u,v]=side(1,t)
     return [x+sign*.036,y,(z-.018)*(1-s)-s*.125,u+sign*3-s*sign*18,v]
    },sign<0)
@@ -80,35 +73,33 @@ export function plaque(parent,name,{box,beam,cyl,orb}){
    let y=interp(hem,Math.min(s,1-s)),v=721+(y-721)*t
    return [(s-.5)*(w+.297*t),-h/2-(v-721)*.00395,.007+.105*t+.014*Math.sin(t*Math.PI),142+s*475+(2*s-1)*40*t,v]
   }
-  surface(168,9,apron)
-  surface(168,1,(s,t)=>{
+  surface(106,5,apron)
+  surface(106,1,(s,t)=>{
    let [x,y,z,u,v]=apron(s,1)
    return [x,y-.027*t,z-.121*t,u,v+5*t]
   })
   box(b,'red',0,h/2+.052,.016,w+.49,.109,.365)
-  surface(90,4,(s,t)=>[(s-.5)*(w+.49),h/2+.108*(1-t),.201,52+652*s,131+16*t])
+  surface(12,1,(s,t)=>[(s-.5)*(w+.49),h/2+.108*(1-t),.201,52+652*s,131+16*t])
  }else if(!inner){
   // Recessed blue ground and raised, carved, mitred wood border.
-  const depth=(u,v)=>{
-   const [r,g,k]=rgb(u,v),l=(r+g+k)/3
-   const a=Math.min(u/31,(495-u)/32,v/38,(223-v)/30)
-   const lip=interp([[0,.018],[.052,.049],[.135,.053],[.23,.046],[.72,.052],[.79,.044],[.86,.056],[.94,.051],[1,.006]],a)
-   const detail=a<1?clamp((l-67)/105)*.015:clamp((161-l)/48)*.009
-   return lip+detail
+  const section=[[0,.018],[.05,.047],[.14,.057],[.24,.05],[.74,.054],[.86,.061],[.94,.051],[1,.007]]
+  function border(x,y,t){
+   const [f,z]=section[t],u=x*(493-62*f)+31*f,v=y*(221-63*f)+31*f
+   return [(u/493-.5)*w,(.5-v/221)*h,z,1+u,1+v]
   }
-  surface(192,90,(s,t)=>{
-   let u=1+s*493,v=1+t*221
-   return [(s-.5)*w,(.5-t)*h,depth(u,v),u,v]
+  for(let side=0;side<4;side++)surface(12,section.length-1,(s,t)=>{
+   const x=[s,1,1-s,0][side],y=[0,s,1,1-s][side]
+   return border(x,y,Math.round(t*(section.length-1)))
   })
+  surface(6,2,(s,t)=>border(s,t,section.length-1))
   for(let sign of [-1,1]){
    box(b,'wood',sign*(w/2-.02),0,.006,.038,h,.032)
    box(b,'wood',0,sign*(h/2-.016),.006,w-.08,.032,.031)
   }
  }else{
-  surface(194,60,(s,t)=>{
+  surface(5,2,(s,t)=>{
    let u=3+s*1542,v=2+t*456
-   const [r,g,k]=rgb(u,v)
-   return [(s-.5)*w,(.5-t)*h,.003+.008*clamp((r-k+8)/40),u,v]
+   return [(s-.5)*w,(.5-t)*h,.006,u,v]
   })
   for(let sign of [-1,1]){
    let x=sign*.858

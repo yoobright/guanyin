@@ -5,3 +5,10 @@ __pycache__/
 *.glb
 独乐寺观音阁·三维图录.html
 *.zip
+
+# Only the finished preview belongs alongside the README.
+/*.png
+!/preview.png
+/*.webp
+/*.jpg
+assets/field/survey/

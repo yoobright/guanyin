@@ -15,6 +15,17 @@ const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\
  return {title,author,license,licenseURL,url}
 })
 
+function checkAtlas(name,indices,uv,scale){
+ const columns=name==='ceramics'?4:3,rows=name==='ceramics'?4:1
+ const cell=i=>Math.floor(uv[i]*scale*columns)+columns*Math.floor(uv[i+1]*scale*rows)
+ for(let i=0;i<indices.length;i+=3){
+  const a=2*indices[i],b=2*indices[i+1],c=2*indices[i+2]
+  if(cell(a)!==cell(b)||cell(a)!==cell(c))throw Error(name+' triangle crosses photo boundary at '+i/3)
+  const area=(uv[a]-uv[b])*(uv[c+1]-uv[b+1])-(uv[a+1]-uv[b+1])*(uv[c]-uv[b])
+  if(!area)throw Error(name+' degenerate texture coordinates at '+i/3)
+ }
+}
+
 async function read(file){
  const bytes=fs.readFileSync(file),b=file.endsWith('.gz')?gunzipSync(bytes):bytes
  const {issues}=await validator.validateBytes(b)
@@ -36,6 +47,14 @@ async function read(file){
   const tex=material.pbrMetallicRoughness.baseColorTexture
   if(!tex){assert(!layers[name],key+' missing field texture');continue}
   assert(p.attributes.TEXCOORD_0!=null&&!(tex.texCoord??0),key+' missing UVs')
+  if(!file.endsWith('.gz')&&['ceramics','wadang'].includes(name)){
+   const array=(id,Type)=>{
+    const bytes=data(gl.bufferViews[gl.accessors[id].bufferView])
+    return new Type(bytes.buffer,bytes.byteOffset,bytes.length/Type.BYTES_PER_ELEMENT)
+   }
+   const indices=array(p.indices,gl.accessors[p.indices].componentType===5125?Uint32Array:Uint16Array)
+   checkAtlas(name,indices,array(p.attributes.TEXCOORD_0,Float32Array),1)
+  }
   const image=gl.images[gl.textures[tex.index].source]
   assert.equal(image.name,name)
   const pixels=data(gl.bufferViews[image.bufferView])
@@ -101,6 +120,11 @@ for(const part of ['guanyin',...Object.keys(details)]){
   assert.equal(ids.stride,idx.componentType===5125?4:2)
   const values=ids.stride===4?new Uint32Array(ids.raw.buffer):new Uint16Array(ids.raw.buffer)
   for(let j=0;j<values.length;j++)if(values[j]>=pos.count)throw Error(key+' index out of range at '+j)
+  if(['ceramics','wadang'].includes(name)){
+   const tex=gl.materials[p.material].pbrMetallicRoughness.baseColorTexture
+   const uv=new Int16Array(decoded[p.attributes.TEXCOORD_0].raw.buffer)
+   checkAtlas(name,values,uv,tex.extensions.KHR_texture_transform.scale[0])
+  }
   assert.equal(pos.componentType,5122)
   assert.equal(pos.type,'VEC3')
   assert.equal(xyz.stride,8)
