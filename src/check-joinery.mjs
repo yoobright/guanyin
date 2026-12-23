@@ -40,15 +40,15 @@ for(const prop of props){
 }
 console.log(posts.length,'column heads,',bases.length,'column bases and',props.length,'corner struts checked')
 
-// Check the bay sequence and distinguish the short surviving uprights
-// on the gables from the suspended dou on the long elevations.
+// Present-day photos show a suspended dou below the lower registers.
+// The short uprights occur in the middle gable bays at gallery level.
 const named=(layer,key)=>layer.getObjectsByProperty('name',key)
 const hall=root.getObjectByName('hall'),upper=root.getObjectByName('upper')
 const front=named(hall,'lower_middle'),flank=named(hall,'lower_gableMiddle')
 assert.equal(front.length,6)
 assert.equal(flank.length,4)
 for(const o of [...front,...flank]){
- assert.equal(named(o,'补间直料').length,Number(flank.includes(o)))
+ assert.equal(named(o,'补间直料').length,0)
  for(const key of ['泥道栱','慢栱','令栱','交互斗'])assert.equal(named(o,key).length,1,key)
  assert.equal(named(o,'散斗').length,9)
  assert.equal(named(o,'华栱').length,0)
@@ -57,9 +57,24 @@ for(const o of [...front,...flank]){
 assert.equal(named(upper,'upper_middle').length,10)
 for(const o of named(upper,'upper_middle'))assert.equal(named(o,'蜀柱').length,0)
 for(const o of [hall,upper,root.getObjectByName('mezzanine')])assert.equal(named(o,'栱眼壁').length,18)
-for(const [key,n] of Object.entries({东联:1,西联:1,内开隔扇:12,镂空横披:12,绦环板:96,裙板:32,平座望柱:8,回纹栏板:62,挑台承木:3})){
+for(const [key,n] of Object.entries({东联:1,西联:1,内开隔扇:16,镂空横披:12,绦环板:96,裙板:32,平座望柱:8,回纹栏板:82,平座束腰栏柱:79,后檐青砖脚:4,山花上孔:2,山花下孔:1,挑台承木:3})){
  assert.equal(named(root,key).length,n,key)
 }
+const deck=root.getObjectByName('mezzanine')
+for(const [pos,n,jumps] of [['column',14,3],['middle',5,3],['projectingMiddle',1,3],['gableMiddle',4,2],['cloudMiddle',8,2]]){
+ const sets=named(deck,'deck_'+pos)
+ assert.equal(sets.length,n,pos)
+ for(const set of sets){
+  assert.equal(named(set,'华栱').length,jumps,pos)
+  assert.equal(named(set,'补间直料').length,Number(pos==='gableMiddle'))
+  assert.equal(named(set,'云形栱').length,Number(pos==='cloudMiddle'))
+  assert.equal(named(set,'令栱').length,1)
+  assert.equal(named(set,'瓜子栱').length,Number(jumps===3))
+ }
+}
+assert.equal(posts.filter(o=>o.userData.buried).length,8)
+assert.equal(named(root,'回纹栏板').filter(o=>Math.abs(point(o).x)>11.2&&Math.abs(point(o).z)<8.36).length,36)
+assert(point(root.getObjectByName('山花下孔')).x>0,'低孔只见于东山')
 // Every open end of a moulding must match its neighbour in world space,
 // including the diagonal cuts where the four elevations turn the corner.
 const seams=new Map()
@@ -88,12 +103,34 @@ root.traverse(o=>{
  if(o.isMesh&&o.material.userData.tex==='ceramics')figures.push(o)
 })
 assert.equal(ends.length,2)
+// In the local profile used by dragonEnd, y increases downwards. Only the
+// western hilt interrupts the sky above the sloping back of the finial.
+for(const end of ends){
+ const east=end.name==='东正吻'
+ assert.equal(point(end).x>0,east)
+ const pos=end.geometry.attributes.position
+ let hilt=false
+ for(let i=0;i<pos.count;i++)if(pos.getX(i)<70&&pos.getY(i)<179)hilt=true
+ assert.equal(hilt,!east,end.name+' 背柄')
+}
 assert.equal(riders.length,4)
-assert.equal(figures.length,52+riders.length)
+assert.equal(figures.length,51+riders.length)
+// Read each assembled ridge from the eave tip towards the rider.
+for(const high of [true,false]){
+ const layer=root.getObjectByName(high?'roof':'skirt')
+ const sequence=high?['甲走走走走垂','甲走走走走垂','甲残走走走垂','甲走走走残垂']:
+  ['甲走走残垂','走走走垂','甲走走走垂','甲走走走垂']
+ for(const [face,expected] of sequence.entries()){
+  const figures=[]
+  layer.traverse(o=>{if(o.userData.face===face&&o.name!=='套兽')figures.push(o)})
+  const actual=figures.sort((a,b)=>a.userData.t-b.userData.t).map(o=>o.name[0]).join('')
+  assert.equal(actual,expected,layer.name+' corner '+face)
+ }
+}
 const triangles=pieces=>pieces.reduce((sum,o)=>sum+o.geometry.index.count/3,0)
 const rakes=figures.filter(o=>riders.some(r=>r.getObjectById(o.id)))
 const cornerCount=triangles(figures)-triangles(rakes)
-assert(cornerCount<47148,'檐角兽件超出面数预算')
+assert(cornerCount<45648,'檐角兽件超出面数预算')
 const struts=props.filter(o=>point(o).y>8).map(o=>new T.Box3().setFromObject(o,true))
 const tri=new T.Triangle()
 for(const fig of figures){

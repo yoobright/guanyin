@@ -125,12 +125,17 @@ function wallFloor(k){
   box(side,'dark',0,top+rise/2,-.229,w*2-.41,rise,.074,.89)
   for(let j=1;j<axis.length;j++){
    let x=axis[j],ww=x-axis[j-1],mid=x-ww/2,last=j===axis.length-1
-   pillar(side,x,0,f,top,k===0?.24:.224)
+   const buried=k===0&&(i%2?!last:i===2&&(j===1||j===4))
+   pillar(side,x,0,f,top,k===0?.24:.224,false,buried)
    setBracket(side,kind,last?'corner':'column',x,top,0)
-   if(k===1||j>1&&!last)setBracket(side,kind,k===0&&i%2?'gableMiddle':'middle',mid,top,0)
+   const outer=j===1||last
+   if(k===1){
+    const position=outer?'cloudMiddle':i%2?'gableMiddle':i===0&&j===3?'projectingMiddle':'middle'
+    setBracket(side,kind,position,mid,top,0)
+   }else if(!outer)setBracket(side,kind,k===0&&i%2?'gableMiddle':'middle',mid,top,0)
    let bay=group(side,mid,f,0)
    let door=i===0&&j>=2&&j<=4 || i===2&&j===3
-   if(door&&k!==1)doors(bay,ww,h-.424,high,i===0)
+   if(door&&k!==1)doors(bay,ww,h-.424,high,true)
    else if(k===1)box(bay,'mural',0,(h-.424)/2,-.04,ww-.225,h-.424,.37,.45)
    else wall(bay,k,ww,h,i,j)
    infill(side,k,i,j,mid,ww,top,door)

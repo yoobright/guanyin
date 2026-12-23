@@ -52,9 +52,10 @@ export function ornaments(side,hp,high,face){
     let geo=m.geometry=m.geometry.clone(),p=geo.attributes.position
     // On the southeastern waist eave the seated guardian faces across
     // the ridge. The opposite profile remains in line with its ridge.
-    if(kind==='leadLow'&&face===0)geo.rotateY(-1.34)
-    if(kind==='leadLow'&&face===3)geo.rotateY(1.25)
-    if(kind==='lead'&&east)geo.rotateY(-1.49)
+    if(kind==='leadLow'||kind==='lead'){
+     const turn=high?[-1.49,1.37,-.86,0]:[-1.34,0,-1.12,1.25]
+     geo.rotateY(turn[face])
+    }
     for(let i=0;i<p.count;i++){
      let y=p.getY(i)+sub.position.y
      p.setZ(i,p.getZ(i)+tangent*y*.8)
@@ -69,24 +70,30 @@ export function ornaments(side,hp,high,face){
     }
    })
   }else o.scale.set(.35/d.x,(high?.419:.345)/d.y,.591/d.z)
+  o.name=kind==='mask'?'套兽':kind==='dragon'?'垂兽':kind.startsWith('lead')?'甲士':kind==='broken'?'残兽':'走兽'
+  o.userData={face,high,t}
   side.add(o)
  }
- const east=face===0||face===1
+ // face order around the building is SE, NE, NW, SW. Walking inwards
+ // from the tip, north and south have different surviving fragments.
+ const east=face<2
  if(high){
   place(east?'lead':'leadLow',east?0:10,.285,.461,1.15)
-  const sizes=[.302,.29,.292,.279]
+  const sizes=[[.302,.29,.292,.279],[.298,.276,.281,.25],[.169,.285,.287,.267],[.302,.29,.292,.142]][face]
   for(let j=0;j<4;j++){
-   const broken=j===3&&!east
-   place(broken?'broken':'animal'+(j+1),broken?6:(east?2:11)+j,.795+j*.381,
-     broken?.142:sizes[j],1.22)
+   const broken=face===2&&j===0||face===3&&j===3
+   const index=broken?6:east||j===3?2+j:11+j
+   place(broken?'broken':'animal'+(j+1),index,.795+j*.381,sizes[j],face===1&&j===3?.99:1.22)
   }
   place('dragon',9,2.535,.641,1.14)
  }else{
-  place('leadLow',1,.176,.488,1.07)
-  place('animal1',14,.614,.307,1.16)
-  place('animal2',3,.925,.266,1.14)
-  if(east)place('broken',6,1.25,.142,1.05)
-  else place('animal3',4,1.25,.278,1.04)
+  // Both side profiles show the uninterrupted empty end of the NE
+  // ridge, then three standing animals. The missing guard leaves a gap.
+  if(face!==1)place('leadLow',1,.176,.488,1.07)
+  place('animal1',14,face===1?.542:.614,.307,1.16)
+  place('animal2',3,face===1?.853:.925,.266,1.14)
+  if(face===0)place('broken',6,1.25,.142,1.05)
+  else place('animal3',4,face===1?1.168:1.25,.278,1.04)
   place('dragon',east?8:15,1.694,.66,1.105)
  }
  place('mask',7,-.125,.41,1,-.474)

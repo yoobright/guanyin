@@ -86,7 +86,7 @@ export function columns({T,mesh,palette,bottom}){
       [[0,1.27,.62],[.016,1.32,.76],[.032,1.297,.88],[.045,1.219,.97],[.05,1.08,.87],[.052,.986,.71]]
     return turn(g,x,bottom-.017,z,r,rows,20,'stone')
   }
-  function pillar(g,x,z,low,high,r,inner=false){
+  function pillar(g,x,z,low,high,r,inner=false,buried=false){
     const strut=r<.18
     if(low===bottom){foot(g,x,z,r);low+=.033}
     if(strut&&low<2)low=bottom+.124
@@ -107,6 +107,19 @@ export function columns({T,mesh,palette,bottom}){
       [h-roll,.965,.88],[h-roll+.007,.956,.74],[h-roll+.015,.959,.94],
       [h-roll*.65,.943],[h-roll*.376,squat?.924:.886],[h-roll*.18,squat?.898:.808,.91],
       [h-.012,squat?.852:.745,.83],[h+.008,squat?.837:.735,.72]]
+    if(buried){
+      // Only the weathered head projects from the masonry. Retain the
+      // shaft behind it for sections, without tessellating its hidden roll.
+      const post=turn(g,x,low,z,r,[rows[0],[h-.425,.97],[h-.165,.96],
+        [h-.06,.924],[h-.017,.863],[h+.008,.836,.8]],16,'outer')
+      const {position,uv,color}=post.geometry.attributes
+      for(let j=0;j<position.count;j++)if(position.getY(j)>h-.44){
+        uv.setY(j,.009+(h-position.getY(j))*.038)
+        color.setXYZ(j,.73,.76,.87)
+      }
+      post.userData.buried=true
+      return post
+    }
     return turn(g,x,low,z,r,rows,inner?16:24,inner?'inner':'outer')
   }
   return {foot,pillar}

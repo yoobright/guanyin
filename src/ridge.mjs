@@ -41,7 +41,19 @@ function sculpture(parent,project){
   const geo=new T.BufferGeometry()
   for(const [key,arr,d] of [['position',pos,3],['color',rgb,3]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,d))
   geo.setIndex(indices)
-  const {geom}=fire(geo,full?{resolution:196,target:2570,passes:7}:{resolution:112,target:576})
+  if(full){
+   // End elevation (Li Wenbo): a blade-like curl above the wide cheeks.
+   // Narrow the complete section before fusing the shell.
+   const p=geo.attributes.position
+   for(let i=0;i<p.count;i++){
+    const y=p.getY(i),x=p.getX(i)
+    const neck=Math.min(1,Math.max(0,(205-y)/64))
+    const spine=Math.min(1,Math.max(0,(107-x)/38))
+    const width=1-.42*neck-.31*spine*(1-neck)
+    p.setZ(i,p.getZ(i)*width)
+   }
+  }
+  const {geom}=fire(geo,full?{resolution:196,target:2450,passes:6}:{resolution:112,target:556})
   const points=geom.attributes.position,uv=[]
   for(let i=0;i<points.count;i++)uv.push(...project(points.getX(i),points.getY(i),points.getZ(i)))
   geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -54,41 +66,54 @@ function sculpture(parent,project){
 }
 export function dragonEnd(g,s,a,y){
  const east=s===1
- // Match the foreshortened jaw and the eye in the elevated projection.
+ // The lower lip and tongue sit proud of a recessed clay cheek. Match
+ // the measured divisions at the upper roll and sill of the relief field.
  const {band,finishMesh}=sculpture(g,(x,y,z)=>{
-  const lip=Math.exp(-(((y-213)/24)**2))
-  const u=2*(x-27)+.065*z+35*lip*Math.exp(-(((x-125)/38)**2))
-  const v=2*(y-74)+.055*z+34*lip*Math.min(1,Math.max(0,(x-86)/33))
-  return [((east?384:0)+u)/1024,v/768]
+  const front=Math.min(1,Math.max(0,(x-80)/34))
+  const curl=Math.min(1,Math.max(0,(y-155)/60))
+  const end=Math.min(1,Math.max(0,(76-x)/19,(x-175)/18))
+  const u=2*(x-27)+.09*z+end*(x>175?-1:1)*(.65*Math.abs(z)+5)
+  const v=2*(y-74+front*curl*(19+.21*(y-212)))+.10*z+end*.19*z
+  return [((east?384:0)+u)/1024,Math.min(504,v)/768]
  })
- // Dark mask below, long curved back, and a tight outward scroll.
- band([[105,314,36,31],[104,288,42,34],[107,252,46,37],[105,221,44,36],
-  [108,198,39,32],[124,177,28,27],[139,155,23,24],[145,133,21,22],
-  [140,118,19,21],[130,111,16,19],[117,111,15,16],[109,117,13,14],
-  [109,125,10,11],[114,130,7,8],[118,130,4,6],[120,129,2,3]],16)
- // Dorsal crest and sword handle.
- band([[48,243,5,16],[61,218,9,25],[89,199,8,22],[108,182,6,19],[121,161,3,12]],10,.87)
- band([[83,209,5,5],[71,185,4,4],[64,173,4,4],[63,169,7,7],[61,164,4,4]],8,.35)
- for(let i=0;i<3;i++)band([[68+i*3,177+i*6,5,5],[69+i*3,179+i*6,5,5]],7,.62)
- // The lower jaw and lips turn over the ridge cap. No exposed flat
- // billboard or rectangular cutout closes the mouth.
- band([[79,235,15,27],[115,231,26,38],[150,221,17,39],[179,212,15,34],[193,212,11,28],[200,206,4,16]],12,1.08)
- band([[91,290,13,35],[121,290,11,43],[146,284,8,36],[159,276,5,32],[163,269,3,30]],10,.77)
+ const hook=east?
+  [[104,112,12,15],[100,119,10,13],[99,127,6,9],[100,130,3,6]]:
+  [[108,116,14,16],[106,125,13,15],[110,131,10,13],[117,134,6,9],[121,131,3,5]]
+ band([[102,293,27,29],[98,274,29,32],[96,244,27,36],[100,219,31,37],
+  [107,197,34,29],[124,177,30,27],[139,155,23,24],[145,133,21,22],
+  [140,118,19,21],[130,111,16,19],[117,110,15,16],...hook],16)
+ // East lacks the projecting hilt seen on the west. Compare Dule temple
+ // roof scape 2011 11, the 2020 elevation and the winter view (full14).
+ band([[48,243,5,16],[61,218,9,25],[64,202,9,24],[89,193,8,22],[108,182,6,19],[121,161,3,12]],10,.87)
+ if(!east){
+  band([[83,209,5,5],[75,190,7,7],[71,185,5,5],[64,173,4,4],[62,168,7,7],[60,163,5,6]],8,.35)
+  for(let i=0;i<3;i++)band([[66+i*3,177+i*6,5,5],[67+i*3,179+i*6,5,5]],7,.62)
+ }
+ // Ridge cap inside the mouth, with the nose just overhanging its top.
+ band([[79,215,17,27],[114,212,21,36],[145,211,13,36],[171,205,12,31],
+  [183,198,12,28],[193,200,10,24],[200,194,3,16]],12,1.08)
+ band([[100,226,14,30],[125,226,14,30],[148,225,15,30],[170,225,15,29]],11,.47)
+ for(const y of [237,248,260])
+  band([[103,y,13,28],[132,y,15,28],[154,y,15,28],[170,y,13,28]],11,.44)
+ band([[93,270,17,34],[120,268,13,36],[147,267,8,35],[161,268,6,29],[167,264,3,25]],10,.73)
  for(const side of [-1,1]){
   const strip=(rows,t=1,n=8)=>band(rows.map(([x,y,r,z,d=r])=>[x,y,r,d,z*side]),n,t)
-  strip([[82,213,6,26],[116,221,12,36],[152,219,9,39],[177,204,10,33],[188,204,5,26]],1.08)
-  strip([[99,249,7,37],[119,246,7,41],[142,235,5,39],[156,233,3,36]],.48)
-  strip([[104,268,3,37],[117,278,5,42],[133,282,5,41],[153,278,3,35],[161,270,2,30]],1.25)
-  strip([[71,216,3,22],[99,205,7,31],[118,197,11,34],[139,205,8,29],[151,216,3,28]],1.14)
-  strip([[115,210,4,42],[125,207,11,41],[135,211,5,39]],.55,10)
-  strip([[121,208,2,52],[125,207,5,52],[128,207,3,52]],.14)
-  strip([[173,211,4,36],[179,209,6,38],[185,211,2,36]],.42)
-  strip([[137,232,2,36],[144,231,6,39],[144,249,1,36]],1.24)
-  strip([[129,217,6,41],[103,221,8,38],[85,231,6,36],[71,245,6,30],[82,258,4,33],[91,249,2,35]],1.04)
-  strip([[60,252,4,25],[73,266,5,29],[92,277,8,33],[99,299,4,32]],.98)
-  strip([[58,226,6,17],[62,214,9,20],[90,201,5,28],[117,179,4,24],[135,151,2,21]],.88)
+  // S-curved tongue, lower rolled lip and the upper border of the recess.
+  strip([[112,230,5,30],[120,232,4,32],[130,237,4,31],[141,236,4,30],
+   [150,241,3,29],[159,243,1.7,27]],1.35)
+  strip([[104,229,5,35],[112,251,6,34],[126,260,5,34],[142,264,5,33],[161,265,4,28]],1.24)
+  strip([[111,235,6,34],[121,220,6,34],[136,217,5,36],[151,214,5,34],[170,205,5,31]],1.27)
+  strip([[122,218,4,35],[136,216,4,39],[153,214,4,35],[166,208,3,33]],.51)
+  strip([[89,203,6,26],[118,208,11,36],[147,205,8,39],[166,201,7,34],[182,191,7,30],[196,195,4,26]],1.08)
+  strip([[68,208,4,22],[101,193,7,31],[120,183,10,34],[141,193,8,29],[151,203,3,28]],1.14)
+  strip([[119,196,4,41],[129,193,10,41],[139,197,5,39]],.55,10)
+  strip([[125,194,2,50],[129,193,5,51],[132,193,3,49]],.14)
+  strip([[175,192,4,34],[181,190,5,36],[188,192,2,35]],.42)
+  strip([[128,207,6,41],[104,213,8,38],[87,222,6,36],[73,239,6,30],[83,250,4,33],[92,241,2,35]],1.04)
+  strip([[60,246,4,25],[74,257,5,29],[91,265,7,33],[99,278,4,32]],.98)
+  strip([[58,221,6,17],[62,207,9,20],[90,195,5,28],[117,179,4,24],[135,151,2,21]],.88)
   strip([[148,155,2,21],[149,135,4,19],[142,119,3,19],[129,111,1,16]],1.17)
-  for(let j=0;j<4;j++)strip([[92+j*8,202-9*j,3,24],[103+j*8,206-9*j,5,29-j*2],[113+j*8,204-9*j,2,31-j*2]],.91)
+  for(let j=0;j<4;j++)strip([[92+j*8,195-9*j,3,24],[103+j*8,199-9*j,5,29-j*2],[113+j*8,197-9*j,2,31-j*2]],.91)
  }
  const o=finishMesh(true)
  // Width and height are independent of the depth of the neck.
@@ -107,7 +132,12 @@ export function panels(g,path,depth,h,center=false){
    points.push(x,y+h*(.5-k),z+depth*(j-.5))
    const u=i/(path.length-1)
    if(center)uv.push((788+213*u)/1024,(377+119*k)/768)
-   else uv.push((12+1000*u)/1024,(j*128+524+k*103)/768)
+   else{
+    // Both rows are south-face photographs. The western row reads from
+    // the mouth towards the middle, the eastern row in reverse order.
+    const east=path[0][0]>0
+    uv.push((12+1000*(east?u:1-u))/1024,((east?652:524)+k*103)/768)
+   }
    if(i&&k){
     const b=i*4+j*2
     if(j)indices.push(b-4,b-3,b,b-3,b+1,b)

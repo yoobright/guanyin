@@ -245,9 +245,9 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    for(let s of signs){
     run(g,'lime',[[s*.562,top+.713,0],[s*A,top+.713,0]],.191,.413,true)
-    panels(g,[[s*.574,top+.495,0],[s*(A-.291),top+.495,0]],.423,.318)
+    panels(g,[[s*.574,top+.495,0],[s*(A-.50),top+.495,0]],.423,.318)
     for(let j=0;j<=10;j++){
-     const x=s*(.574+j*(A-.865)/10)
+     const x=s*(.574+j*(A-1.074)/10)
      box(g,'lime',x,top+.492,0,.037,.357,.462)
     }
     dragonEnd(g,s,A,top)
@@ -281,10 +281,20 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     for(let j=-23;j<=23;j++){
      const x=j*B/24,lo=base+.145,hi=Y+rise(Z-Math.abs(x))-.213
      if(hi<=lo)continue
-     const opening=(j===-3||j===3||j===0)&&hi-lo>.9
-     const half=(j===0?.53:.31),h=hi-lo-(opening?half:0)
-     box(q,'wood',x,lo+h/2,-.215,B/24-.005,h,.102,.5)
-     if(opening)box(q,'dark',x,hi-half*.5,-.46,B/24,half,.05)
+     // Staggered voids in the east gable. The tall central vent sits
+     // above a lower opening offset towards the south, clear of the coping.
+     const vent=j===-1||j===0,lower=s>0&&(j===-4||j===-3)
+     const plank=(a,b)=>box(q,'wood',x,(a+b)/2,-.215,B/24-.004,b-a,.102,.5)
+     if(!vent&&!lower){plank(lo,hi);continue}
+     const sill=base+(vent?.895:.462),head=sill+(vent?.59:.302)
+     plank(lo,sill);plank(head,hi)
+     if(j===(vent?0:-3)){
+      const width=2*B/24,mid=x-B/48
+      const shade=box(q,'deep',mid,(sill+head)/2,-.438,width+.023,head-sill,.023)
+      shade.name=vent?'山花上孔':'山花下孔'
+      for(const d of [-1,1])box(q,'dark',mid+d*(width+.013)/2,(sill+head)/2,-.338,.016,head-sill,.184)
+      for(const y of [sill,head])box(q,'dark',mid,y,-.331,width,.021,.198)
+     }
     }
     box(q,'dark',0,base+.15,-.155,2*B+.22,.264,.31)
     for(const [m,off,h,d] of [['mortar',.164,.337,.424],['edge',.336,.049,.44],['lip',.401,.101,.362]]){

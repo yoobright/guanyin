@@ -10,14 +10,16 @@ const levels = {
 
 export function bracket(T, kind, position, palette) {
   const group = new T.Group();
-  const corner = position === 'corner', middle = position === 'middle'||position === 'gableMiddle';
+  const corner = position === 'corner', flank = position === 'gableMiddle';
+  const cloud = position === 'cloudMiddle', projecting = position === 'projectingMiddle';
+  const middle = flank || cloud || projecting || position === 'middle';
   const upper = kind === 'upper', lower = kind === 'lower', deck = kind === 'deck';
   group.name = kind + '_' + position;
   const {rise, reach, start, jumps} = levels[kind];
   const {wood, dark, faded, end, teal, bluegrey=teal} = palette;
   const h = rise * .692, b = deck ? .156 : .18, wind = h * .59;
-  const count = middle ? 2 : jumps;
-  const skip = middle && upper ? 1 : 0;
+  const count = deck ? (flank || cloud ? 2 : jumps) : middle ? 2 : jumps;
+  const skip = (middle && upper) || (deck && (flank || cloud)) ? 1 : 0;
   const course = i => start + rise * (i + skip);
   const small = deck ? .27 : .32;
   const crossTone = upper || deck ? faded : wood;
@@ -196,10 +198,9 @@ export function bracket(T, kind, position, palette) {
 
   // 梁思成《蓟县独乐寺观音阁山门考》原刊第 58、59 页。
   // 下檐补间在柱头枋上雕成栱形，不出跳。正面直料已佚，
-  // 枋下留斗。山面有短直料，向上与柱头的慢栱相连。
+  // 原刊记山面有短直料，今山面照片所见斗下已空（汇图网 092000803070）。
   if (lower && middle) {
-    const flank=position==='gableMiddle',first=course(1);
-    if (flank) box(group,'补间直料',0,.216,0,.179,.432,.175,wood);
+    const first=course(1);
     bowl(group,0,first-.198,.03,.36,.198,.265,'core','x');
     const names=['泥道栱','慢栱','令栱'];
     for (let j=0;j<3;j++) {
@@ -212,11 +213,24 @@ export function bracket(T, kind, position, palette) {
     return group;
   }
 
-  // At the upper eaves the lost upright is absent as recorded on page 69.
-  // The first projecting arm starts at the suspended intersecting dou.
-  const rootW = (middle ? .418 : corner ? .542 : .494) * (deck?.94:1);
-  if (middle&&upper) bowl(group,0,skip*rise,0,.354,start,.344,'core','cross');
-  else bowl(group,0,skip*rise,0,rootW,start,rootW,'root','cross');
+  // 平座按原刊第 61–63 页及图 35、36 分开处理。山面中两间
+  // 下有直料，梢间仅在枋上作云形栱，二者均比柱头少出一跳。
+  if (deck && cloud) {
+    // The shallow cloud ornament is carved into the upper board, with
+    // an uninterrupted bottom edge to the painted panel below.
+    const wing=[[.95,.17],[.95,.115],[.85,.072],[.61,.072],[.54,.106],
+      [.40,.055],[.29,.055],[.155,0]];
+    const profile=[...wing,...wing.slice().reverse().map(([x,y])=>[-x,y])];
+    add(group,'云形栱',shape(profile,.112),crossTone,0,course(0),.026);
+  } else if (deck && flank) {
+    box(group,'补间直料',0,.166,0,.174,.332,.17,wood);
+    bowl(group,0,.332,0,.323,course(0)-.332,.306,'core','cross');
+  } else if (middle && upper) {
+    bowl(group,0,skip*rise,0,.354,start,.344,'core','cross');
+  } else {
+    const rootW=(corner?.542:.494)*(deck?.94:1);
+    bowl(group,0,skip*rise,0,rootW,start,rootW,'root','cross');
+  }
 
   // Normal to the wall, or the corresponding 45-degree route to the hip purlin.
   function cantilever(frame, diagonal=false) {
@@ -229,8 +243,13 @@ export function bracket(T, kind, position, palette) {
       if (corner) {
         // Each orthogonal arm crosses the foot of the diagonal at the central dou.
         arm(frame,'泥道栱',0,course(0),1.31,b*.95,wood,{x:frame===group?-.255:.255});
+      } else if (deck && cloud) {
+        // Over the cloud one narrow block receives the short outer arm.
+        bowl(frame,0,course(0)-.129,.083,.254,.129,.259,'core','z');
       } else {
         crossSet(frame,0,course(0),'泥道栱',!deck,middle?.904:1);
+        if (deck && !flank)
+          arm(frame,'慢栱',.026,course(1),1.404,.122,mainTone,{endBlocks:false});
       }
     }
     const go = (name,profile,material,width=thickness) =>
@@ -273,19 +292,25 @@ export function bracket(T, kind, position, palette) {
         go(diagonal?'角华栱':'华栱',roll(tail,tip,t).map(([u,v])=>[u,y+v]),i%2?mainTone:wood);
       }
       const seat=lowerFace+t-(isAng?.02:0);
-      const transverse=!diagonal && (i===count || deck || i===2 && count===4);
+      // 平座第三跳只置斗承素枋和耍头。第一跳施重栱，第二跳令栱。
+      const transverse=!diagonal && (deck ? i<count : i===count || i===2&&count===4);
       bowl(frame,0,seat,z,small,course(i)-seat,small,'core',transverse?'cross':'z');
-      if (!diagonal) {
-        if (i===count) {
-          const last=middle&&upper ? '瓜子栱':'令栱';
-          arm(frame,last,z,course(i),deck?1.012:1.23,b,crossTone);
-        } else if (deck || (i===2 && count===4)) {
-          crossSet(frame,z,course(i),deck&&i===2?'令栱':'瓜子栱',i===1||!deck,corner?.963:1);
+      if (transverse) {
+        if (deck ? i===2 || cloud || flank : i===count) {
+          arm(frame,'令栱',z,course(i),deck?1.012:1.23,b,crossTone);
+        } else {
+          crossSet(frame,z,course(i),'瓜子栱',true,corner?.963:1);
         }
       }
     }
-    const y=course(count)+(diagonal?0:.015), tip=depth+(deck?.185:.26), tail=diagonal?0:-.32;
-    if (lower || angled) {
+    const y=course(count)+(diagonal||deck?0:.015), tail=diagonal?0:-.32;
+    const tip=depth+(deck?.169:.26)+(projecting?.50:0);
+    // The deck's timber tips are square cut. In the centre bay the long
+    // tail carries the projecting platform, between its two side supports.
+    if (deck) {
+      go('耍头',[[tail,y],[tip-.012,y],[tip,y+.014],[tip,y+h*.923],[tail,y+h*.923]],
+        mainTone,thickness*.975);
+    } else if (lower || angled) {
       go('耍头',[
         [tail,y],[tip-.147,y],[tip-.043,y-.052],
         [tip,y-.041],[tip-.017,y+h*.594],[tip-.104,y+h*.91],[tail,y+h*.91]

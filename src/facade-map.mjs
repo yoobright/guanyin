@@ -35,7 +35,11 @@ function paint(name,im,quad,{exposure=1,fix,colour=[1,1,1],contrast=1}={}){
   for(let k=0;k<3;k++){
    const m=sample(im,x,y,k)
    const blur=(sample(im,x+1.3,y,k)+sample(im,x-1.3,y,k)+sample(im,x,y-1.3,k)+sample(im,x,y+1.3,k))*.25
-   const value=(m-132)*contrast+132+.36*(m-blur)+.45*grain
+   let value=(m-132)*contrast+132+.36*(m-blur)+.45*grain
+   if(name==='grey'){
+    const l=.25*sample(im,x,y,0)+.6*sample(im,x,y,1)+.15*sample(im,x,y,2)
+    value=(l-126)*.82+132+(value-m)*.5
+   }
    image[((X+t)+(Y+j)*width)*4+k]=clamp(Math.round(value*exposure*colour[k]),0,255)
   }
  }
@@ -54,6 +58,12 @@ paint('lowerWest',south,[1391,2279,1781,2282,1781,2359,1391,2354],
  {fix:(x,y)=>[mirror(x,1420,1695),y],exposure:.93})
 paint('lowerPlain',south,[4141,2289,4473,2286,4474,2373,4142,2379],
  {fix:(x,y)=>[mirror(x,4340,4472),y],exposure:.91})
+// The north paint and grey dado are inferred from the observed colour
+// zones using fragments of mortar and brick from the open southern sources.
+paint('flaked',south,[1380,2282,1702,2284,1702,2361,1384,2355],
+ {fix:(x,y)=>[mirror(x,1414,1692),y],exposure:.86,contrast:1.36,colour:[1,.81,.77]})
+paint('grey',winter,[2835,2360,3164,2367,3168,2431,2836,2423],
+ {colour:[.88,.89,.91]})
 paint('upperEast',south,[3330,900,3938,894,3937,976,3330,981],
  {fix:field(3398,3876,3638),exposure:.95})
 paint('upperOuter',south,[3998,893,4390,876,4396,965,4002,973],
@@ -85,8 +95,8 @@ paint('stone',south,[4238,2245,4368,2244,4368,2282,4238,2284],{
 paint('curb',south,[3390,1644,3990,1635,3990,1738,3390,1748],{exposure:1.04})
 paint('upperWash',south,[4047,1040,4375,1031,4373,1144,4049,1148],{exposure:.88,colour:[1,.95,.95]})
 fs.writeFileSync('assets/field/facade.jpg',jpeg.encode({width,height,data:image},91).data)
-// The viewer requests the three photographic details only on opening the album.
-for(const [id,im,x,y,w,h] of [[68,south,3205,2015,1480,506],[75,angle,1530,1897,1220,525],[98,south,2200,1070,1600,548]]){
+// The viewer requests photographic details only on opening the album.
+for(const [id,im,x,y,w,h] of [[31,load(31),1275,272,752,517],[34,load(4),3670,1790,1060,1325],[68,south,3205,2015,1480,506],[75,angle,1530,1897,1220,525],[98,south,2200,1070,1600,548]]){
  const data=Buffer.alloc(w*h*4)
  for(let j=0;j<h;j++){
   const start=((y+j)*im.width+x)*4

@@ -22,7 +22,7 @@ export function paintBrackets(group){
  group.traverse(o=>{
   if(!o.isMesh)return
   const g=o.geometry
-  const bowl=o.name.endsWith('斗'),arm=/泥道栱|慢栱|令栱|瓜子栱|抹角栱/.test(o.name)
+  const bowl=o.name.endsWith('斗'),arm=/泥道栱|慢栱|令栱|瓜子栱|抹角栱|云形栱/.test(o.name)
   const tip=o.name==='昂嘴',ang=o.name.endsWith('下昂'),axial=o.name.includes('华栱')
   const seed=++serial+Math.floor(Math.abs(o.position.z+o.position.y)*100)
   g.computeBoundingBox()
@@ -54,7 +54,7 @@ export function paintBrackets(group){
    }else if(arm&&!flat){
     tile=inner?10:upper?(o.name.includes('令栱')?5:o.name.includes('慢栱')?7:6):outer?9:8
     s=seed%2?1-p.x:p.x
-   }else if(tip||o.name==='蜀柱'){
+   }else if(tip||o.name==='补间直料'){
     tile=tip?13:seed%2?11:12
     if(flat)t=p.z
    }else{

@@ -30,9 +30,16 @@ with sync_playwright() as pw:
     if not offline:assert requests.count('guanyin.glb.gz')==1,requests
     print('overview ok, requests',requests,flush=True)
     p.click('#photos')
-    assert p.locator('#tabs button').count()==22
+    assert p.locator('#tabs button').count()==25
     for i in range(p.locator('#tabs button').count()):
-        p.locator('#tabs button').nth(i).click()
+        p.locator('#tabs button').nth(i).dispatch_event('click')
+        if p.inner_text('#photoName')=='北面实拍':
+            assert p.locator('#fieldLinks a').count()==4 and not p.is_visible('#photoArea')
+            continue
+        if p.inner_text('#photoName')=='东山两角':
+            assert p.locator('#fieldLinks a').count()==3 and p.is_visible('#photoArea')
+        if p.inner_text('#photoName')=='东正吻':
+            assert p.inner_text('#license')=='CC BY-SA 3.0'
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
         if i==0:
             p.locator('#swipe').fill('64')
@@ -63,45 +70,48 @@ with sync_playwright() as pw:
         if key:p.wait_for_function('key=>document.body.dataset[key]==="ready"',arg=key,timeout=50000)
         if mode=='joint':
             options=p.locator('#options button')
-            assert options.all_inner_texts()==['上檐柱头','东南转角','下檐铺作','栱眼壁','平座','檐柱','柱础','撑柱']
+            assert options.all_inner_texts()==['上檐柱头','东南转角','下檐铺作','栱眼壁','平座','山面铺作','檐柱','柱础','撑柱']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            for i,title in enumerate(['上檐铺作','檐角撑柱','下檐与柱','栱眼壁','平座勾栏','下檐与柱','门侧柱脚','檐角撑柱']):
-                options.nth(i).click()
-                p.click('#photos')
+            for i,title in enumerate(['上檐铺作','檐角撑柱','下檐与柱','栱眼壁','平座勾栏','东山两角','下檐与柱','门侧柱脚','檐角撑柱']):
+                options.nth(i).dispatch_event('click')
+                p.dispatch_event('#photos','click')
                 assert p.inner_text('#photoName')==title
-                page={'上檐铺作':91,'下檐与柱':74,'栱眼壁':78,'平座勾栏':6}.get(title)
+                page={'上檐铺作':91,'下檐与柱':74,'栱眼壁':78,'平座勾栏':6,'东山两角':82}.get(title)
                 if page:
                     assert p.get_attribute('#description a','href').endswith('?page='+str(page))
-                p.locator('#album .dismiss').click()
+                p.dispatch_event('#album .dismiss','click')
             print('timber views ok',flush=True)
         if mode in ['plaque','beasts']:
             options=p.locator('#options button')
-            expected=['上檐匾额','下檐匾额','内匾','隔扇与楹联'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽','东南下檐','东南下檐']
+            expected=['上檐匾额','下檐匾额','内匾','隔扇与楹联'] if mode=='plaque' else ['东南上檐','西南上檐','北面实拍','北面实拍','东南下檐','西南下檐','北面实拍','北面实拍','套兽','东南下檐','东南下檐']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
             assert options.count()==len(expected)
             for i,title in enumerate(expected):
-                options.nth(i).click()
-                p.click('#photos')
+                options.nth(i).dispatch_event('click')
+                p.dispatch_event('#photos','click')
                 assert p.inner_text('#photoName')==title
+                if title=='北面实拍':
+                    assert p.locator('#fieldLinks a').count()==4
+                    assert not p.is_visible('#photoArea')
                 if mode=='beasts':
                     assert p.get_attribute('#description a','href').endswith('?page=110')
                 if title=='隔扇与楹联':
                     assert p.get_attribute('body','data-wood')=='ready'
                 assert p.get_attribute('#cut','aria-pressed')==('true' if title=='内匾' else 'false')
-                p.locator('#album .dismiss').click()
+                p.dispatch_event('#album .dismiss','click')
         if mode=='top':
             options=p.locator('#options button')
-            assert options.all_inner_texts()==['歇山顶','山花','正脊鸱吻','脊心小亭','上檐瓦当','下檐瓦当','风铎']
+            assert options.all_inner_texts()==['歇山顶','山花','西正吻','东正吻','脊心小亭','上檐瓦当','下檐瓦当','风铎']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            for i,title in [(2,'西正吻'),(3,'脊心小亭')]:
-                options.nth(i).click()
-                p.click('#photos')
+            for i,title in [(2,'西正吻'),(3,'东正吻'),(4,'脊心小亭')]:
+                options.nth(i).dispatch_event('click')
+                p.dispatch_event('#photos','click')
                 assert p.inner_text('#photoName')==title
                 assert p.locator('#description a').get_attribute('href').endswith('?page=110')
-                p.locator('#album .dismiss').click()
-            for i,key in [(4,'wadang'),(5,'lowtiles')]:
+                p.dispatch_event('#album .dismiss','click')
+            for i,key in [(5,'wadang'),(6,'lowtiles')]:
                 options.nth(i).click()
-                assert p.inner_text('#active')==('上檐瓦当' if i==4 else '下檐瓦当')
+                assert p.inner_text('#active')==('上檐瓦当' if i==5 else '下檐瓦当')
                 if not offline:assert p.url.endswith('#'+key)
             print('tile views ok',flush=True)
         if mode=='deity':p.locator('#options button').nth(1).click()

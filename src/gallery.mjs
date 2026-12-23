@@ -79,14 +79,14 @@ export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
   ids.push(28,29,30,28,30,31)
   surface(g,p,t,ids).name='望柱顶帽'
  }
- function run(g,a,b,stations,close=false){
+ function run(g,a,b,stations,close=false,missing=-1){
   rail(g,a,b,.741,.118,.098)
   rail(g,a,b,.223,.152,.108)
   const xs=stations.map(t=>a+(b-a)*t)
   for(let j=0;j<xs.length;j++){
    const x=xs[j],end=j===0||j===xs.length-1
    if(!end){
-    support(g,x,j)
+    if(j!==missing)support(g,x,j)
     timber(g,x,.112,0,.223,.224,.13,stile)
    }else if(close)support(g,x+(j?-.16:.16),j)
    if(j){
@@ -96,8 +96,10 @@ export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
   }
  }
  const equal=n=>Array.from({length:n+1},(_,j)=>j/n)
- // The five shorter intervals towards either end can be counted on the
- // 2020 south elevation. The survey west elevation shows eight large bays.
+ // Normalised positions between the newels in the axial photographs.
+ // The north run retains a continuous lower board below the vacant socket.
+ const sideBays=[70,127,164,205,245,285,332,384,432,481,531,583,631,680,720,756,797,833,890].map(x=>(x-70)/820)
+ const rearBays=[6,60,94,126,159,196,240,288,338,388,439,491,543,594,643,693,743,791,824,856,889,920,971].map(x=>(x-6)/965)
  const wing=[0,.139,.228,.317,.402,.49,.617,.747,.87,1]
  const advance=.65,half=2.4
  faceSides(gallery,11.32,8.45,(side,w,d,i)=>{
@@ -146,7 +148,8 @@ export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
    }
   }else{
    cornice(base,-w,w,0)
-   run(line,-x,x,equal(i%2?8:22))
+   if(i===2)run(line,-x,x,rearBays,false,8)
+   else run(line,-x,x,sideBays)
   }
   if(i%2===0)for(const s of [-1,1])
    beam(line,'red',[s*(x-.075),.69,0],[s*(x-.456),.32,0],.057,.073)

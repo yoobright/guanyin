@@ -37,7 +37,10 @@ export function infill(side,k,i,j,mid,w,top,door){
  const mountain=i%2===1,outer=j===1||j===(mountain?4:5)
  const high=k===2,deck=k===1
  const field=paintings[k][j-1]
- const key=i===0?field:deck?'deck':high?(outer?'upperPlain':'upperWest'):(outer?'lowerPlain':'lowerWest')
+ const rear=i===2
+ const backPaint=high?['upperPlain','upperPlain','lowerWest','flaked','upperPlain']:
+  ['lowerWest','flaked','lowerPlain','flaked','lowerWest']
+ const key=i===0?field:deck?'deck':rear?backPaint[j-1]:outer?'lowerWest':'flaked'
  const reverse=i===0?k===0&&j===2:(j+i)%2===0
  const H=deck?.545:high?.66:.63
  // The ground of the painting meets the top of the lintel and returns
@@ -56,15 +59,21 @@ export function wall(parent,k,w,h,i,j){
  const high=k===2,side=i%2===1
  // On the long, uninterrupted gable walls the intermediate columns
  // are buried in the masonry. The south-facing end bays are recessed.
- const front=side?.247:.123
- const span=side?w:w-.304
- const white=high?.09:.278,base=high?0:.58
+ const rear=i===2
+ // At ground level walling runs across the intermediate north posts.
+ // Upstairs the shafts stand proud of the red wash on all elevations.
+ const flush=(side||rear)&&!high
+ const front=flush?.252:.123
+ const left=flush?(j===1||rear&&j===4?.176:0):.152
+ const right=flush?(j===(side?4:5)||rear&&j===2?.176:0):.152
+ const x=(left-right)/2,span=w-left-right
+ const white=high?.09:rear?.129:side?.165:.278,base=high?0:rear?.473:side?.42:.58
  const reverse=(j+i)%2===0
  const top=h-.424-white
- stock(parent,'粉带','lime',0,top+white/2,front,span,white,front+.227,{reverse,nx:3})
- stock(parent,'朱墙',high?'upperWash':'wash',0,(top+base)/2,front,span,top-base,front+.227,{reverse,nx:4,ny:4})
+ stock(parent,'粉带','lime',x,top+white/2,front,span,white,front+.227,{reverse,nx:3})
+ stock(parent,'朱墙',high?'upperWash':'wash',x,(top+base)/2,front,span,top-base,front+.227,{reverse,nx:4,ny:4})
  if(!high){
-  stock(parent,'砖墙脚','brick',0,base/2,front+.02,span,base,front+.247,{reverse,nx:5,ny:2})
+  stock(parent,rear?'后檐青砖脚':'砖墙脚',rear?'grey':'brick',x,base/2,front+.02,span,base,front+.247,{reverse,nx:5,ny:2})
  }
 }
 
