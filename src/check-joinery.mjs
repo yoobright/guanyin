@@ -75,6 +75,39 @@ for(const [pos,n,jumps] of [['column',14,3],['middle',5,3],['projectingMiddle',1
 assert.equal(posts.filter(o=>o.userData.buried).length,8)
 assert.equal(named(root,'回纹栏板').filter(o=>Math.abs(point(o).x)>11.2&&Math.abs(point(o).z)<8.36).length,36)
 assert(point(root.getObjectByName('山花下孔')).x>0,'低孔只见于东山')
+const stairs=named(root,'踏道')
+assert.equal(stairs.length,4)
+for(const flight of stairs){
+ assert.equal(named(flight,'垂带石').length,2)
+ const heights=new Set(named(flight,'踏跺').map(o=>top(o).toFixed(3)))
+ assert.equal(heights.size,4,'踏道级数')
+}
+assert.equal(named(root,'山花瓦头').length,4*14)
+assert.equal(named(root,'山花瓦口').length,4*14)
+for(const [level,counts] of [['上檐',[74,58]],['下檐',[86,67]]]){
+ for(const [i,compass] of [...'南东北西'].entries()){
+  const face=root.getObjectByName(level+compass+'面')
+  const worn=named(face,'补灰瓦头')
+  const n=counts[i%2]
+  assert.equal(worn.length,level==='上檐'&&i===0?6:0)
+  assert(worn.every(o=>point(o).x<0))
+  assert.equal(named(face,'檐口瓦当').length+worn.length,n)
+  assert.equal(named(face,'勾头间板瓦').length,n-1)
+  for(const [timber,end] of [['圆檐椽','圆椽头'],['方飞椽','方椽头']]){
+   const count=named(face,timber).length
+   assert(count>n)
+   assert.equal(count,named(face,end).length)
+  }
+  const bells=named(face,'风铎')
+  assert.equal(bells.length,2)
+  for(const bell of bells){
+   for(const key of ['铎纽','铎身','铎舌'])assert.equal(named(bell,key).length,1)
+   assert.equal(named(bell,'风招').length,2)
+   assert(top(bell.getObjectByName('风招'))<top(bell.getObjectByName('铎舌')))
+  }
+ }
+}
+console.log('Eight eave runs, patched ends, rafter caps, gable verges, paired bells and four stairs checked')
 // Every open end of a moulding must match its neighbour in world space,
 // including the diagonal cuts where the four elevations turn the corner.
 const seams=new Map()

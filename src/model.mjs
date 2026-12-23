@@ -16,7 +16,7 @@ for(const [key,hex,tex] of [
  ['teal',0x5c6961],['gold',0xe3bd79],['iron',0x493c2d,'stone'],['bronze',0xa98755,'stone'],
  ['terra',0xad5844,'wall'],['cream',0xf7dfb6,'wall'],['mural',0xd2a277,'wall'],['paint',0xb77852],
  ['blue',0x41617a],['green',0x304938],['ink',0x3e3326],['jade',0xa3af9b,'wall'],
- ['tile',0xffffff,'tile'],['pantile',0xa39e95,'tile'],['ridge',0x88877e,'stone'],['lime',0xfffdf6,'stone'],['mortar',0xc8c3b7,'stone'],['lip',0xe2dfd7,'stone'],['ring',0xa79d92,'stone'],['wadang',0xd6d4ce,'wadang'],['edge',0xa49f92,'stone'],
+ ['tile',0xffffff,'tile'],['pantile',0xddd9ce,'tile'],['ridge',0x88877e,'stone'],['lime',0xfffdf6,'stone'],['mortar',0xc8c3b7,'stone'],['lip',0xe2dfd7,'stone'],['ring',0xa79d92,'stone'],['wadang',0xd6d4ce,'wadang'],['edge',0xa49f92,'stone'],
  ['stone',0xd2c1a3,'stone'],['rock',0xaea08b,'stone'],['paving',0xbab19d,'stone'],['slate',0x867e70,'stone'],
  ['brick',0xa45842,'stone'],['bluegrey',0x687877],['deep',0x49271f]
 ]){let m=new T.MeshStandardMaterial({color:hex,roughness:.86});m.name=key;m.userData.tex=tex||'timber';palette[key]=m}
@@ -66,42 +66,89 @@ for(let s of ['base','hall','skirt','mezzanine','gallery','upper','roof','statue
 const {base,hall,skirt,mezzanine,gallery,upper,roof}=layers
 const xs=[-10.115,-6.725,-2.375,2.375,6.725,10.115],zs=[-7.13,-3.74,0,3.74,7.13]
 const bottom=.9,deck=11.04,cap=[5.1,9.21,14.52],innerX=[-6.725,-2.375,2.375,6.725],innerZ=[-3.74,0,3.74]
+// The terrace has a thick middle course of pale stone with smaller
+// levelling pieces under a long, grey coping (EditQ, 独乐观音阁).
+// Recess the mortar a little. Only the exposed faces of the stones and
+// pavement are needed over the solid core.
+const flagstone=new T.PlaneGeometry().rotateX(-pi/2)
+function facing(side,mat,x,y,w,h){
+ const c=.012+rand()*.035,d=.012+rand()*.037
+ const outline=[[c,0],[w,0],[w,h-d],[w-d,h],[0,h],[0,c]]
+ const vertices=[],indices=[0,1,2,0,2,3,0,3,4,0,4,5]
+ for(const [u,v] of outline)vertices.push(u,v,.004+rand()*.006)
+ for(let i=0;i<6;i++){
+  const [u,v]=outline[i],j=(i+1)%6
+  vertices.push(u+(u<w/2?-.008:.008),v+(v<h/2?-.009:.009),-.021)
+  indices.push(i,i+6,j,j,i+6,j+6)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ geo.setIndex(indices)
+ geo.computeVertexNormals()
+ mesh(side,mat,geo,x,y,0)
+}
 function stonework(g,X,Z,z0){
  const pl=group(g,0,0,z0)
- box(pl,'slate',0,.39,0,2*X-.13,.78,2*Z-.13)
- for(let j=0;j<4;j++){
-  let h=[.25,.23,.23,.19][j],y=[.125,.365,.595,.805][j],dx=j===3?.065:0
-  faceSides(pl,X+dx,Z+dx,(side,w,d,i)=>{
-   let n=Math.ceil(w*2/(j===3?1.88:1.13))
-   let x=-w+(i%2?.28:0),end=-x
+ pl.name=z0?'月台':'台基'
+ box(pl,'slate',0,.443,0,2*X-.032,.886,2*Z-.032)
+ faceSides(pl,X,Z,(side,w,d,i)=>{
+  // The rear and flank joints retain the darker weathered mortar.
+  if(!z0&&i!==0)box(side,'iron',0,.353,-.038,2*w-.04,.706,.052)
+  const courses=[0,.215,.555,.70,.9]
+  for(let j=0;j<4;j++){
+   const cap=j===3,span=w+(cap?(i%2?-.235:.055):-.005)
+   const n=Math.ceil(span*2/[.92,.81,.46,1.49][j])
+   let x=-span
    for(let k=0;k<n;k++){
-    let l=(end-x)/(n-k)*(k===n-1?1:.77+.46*rand())
-    box(side,j===3?'paving':rand()>.33?'stone':'rock',x+l/2,y,-.14+rand()*.011,l-.013,h-.011,.28,.75)
+    const l=(span-x)/(n-k)*(k===n-1?1:.67+.66*rand())
+    if(cap){
+     box(side,'paving',x+l/2,.8,-.09,l-.012,.20,.29)
+    }else{
+     const lo=courses[j]+.014+rand()*.013
+     const h=courses[j+1]-lo-.008-rand()*.015
+     facing(side,j===2&&rand()<.37?'stone':'lime',x+.012,lo,l-.024,h)
+    }
     x+=l
    }
-  })
+  }
+ })
+ const nx=Math.ceil(2*X/1.4),nz=Math.ceil(2*Z/.84),w=(2*X-.48)/nx,d=(2*Z-.48)/nz
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+  mesh(pl,rand()<.18?'rock':'paving',flagstone,(i+.5-nx/2)*w,.897+rand()*.003,(j+.5-nz/2)*d).scale.set(w-.009,1,d-.009)
  }
- const nx=Math.ceil(2*X/1.4),nz=Math.ceil(2*Z/.84),w=(2*X-.45)/nx,d=(2*Z-.45)/nz
- for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)box(pl,rand()<.18?'rock':'paving',(i+.5-nx/2)*w,.813,(j+.5-nz/2)*d,w-.009,.171+rand()*.004,d-.009)
 }
 stonework(base,13.35,10.30,0)
 const moon=group(base);moon.scale.y=8/9
 stonework(moon,8.13,3.81,14.161)
-function steps(x,z,angle,w,front=true){
- const a=group(base,x,0,z,angle)
- if(front)a.scale.y=8/9
- for(let j=0;j<5;j++){
- let n=Math.ceil(w/1.36)
- for(let i=0;i<n;i++)box(a,'rock',(i-(n-1)/2)*w/n,(5-j)*.090,.19+j*.444,w/n-.007,(5-j)*.18-.005,.443)
- box(a,'paving',0,(5-j)*.18-.03,.38+j*.444,w,.052,.046)
+// Four exposed risers, the coping itself forming the upper landing.
+// The stone cheeks run continuously to grade, past the lowest riser.
+// Compare the south and east flights in EditQ's oblique view with the
+// north flight in 茹月's photograph from the northeast.
+function steps(x,z,angle,w,height){
+ const a=group(base,x,0,z,angle),rise=height/4,tread=height*.50
+ a.name='踏道'
+ for(let j=0;j<4;j++){
+  const h=(4-j)*rise-(j===0?.003:0),n=w>1.9?3:2
+  for(let i=0;i<n;i++){
+   // The upper block tucks under the coping without a coincident face.
+   const length=j===0?.093:tread
+   const slab=box(a,'paving',(i-(n-1)/2)*w/n,h/2,tread*j-length/2,w/n-.005,h,length)
+   slab.name='踏跺'
+  }
  }
- for(let sign of [-1,1]){
- let u=sign*(w+.31)/2
- beam(a,'stone',[u,.87,-.025],[u,.04,2.31],.18,.32)
- for(let j=0;j<5;j++)box(a,'rock',u,(5-j)*.086,.195+j*.444,.31,(5-j)*.172,.44)
- }}
-steps(0,18.03,0,5.66);steps(0,-10.34,pi,4.22,false)
-for(let s of [-1,1])steps(8.18*s,11.63,s*pi/2,1.78)
+ // Cross-section in the vertical plane, extruded across the stair.
+ const profile=new T.Shape()
+ profile.moveTo(-.09,0)
+ profile.lineTo(tread*4,0)
+ profile.lineTo(0,height)
+ profile.lineTo(-.09,height-.015)
+ profile.closePath()
+ const cheek=new T.ExtrudeGeometry(profile,{depth:.28,bevelEnabled:false}).rotateY(-pi/2)
+ for(const edge of [-w/2,w/2+.28])mesh(a,'stone',cheek,edge,0,0).name='垂带石'
+}
+steps(0,18.035,0,2.10,.8)
+steps(0,-10.365,pi,1.48,.9)
+for(let s of [-1,1])steps(8.195*s,11.63,s*pi/2,1.70,.8)
 const {foot,pillar}=columns({T,mesh,palette,bottom})
 const doors=entrance({T,palette,mesh,group,box})
 const bcache={}

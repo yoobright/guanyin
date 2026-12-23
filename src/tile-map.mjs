@@ -1,6 +1,6 @@
 // Three eave-end impressions. Source "独乐寺观音阁“观音之阁”匾.jpg"
 // by Patrick20242023 (Wikimedia Commons, CC BY 4.0). Run from project root:
-// node src/tile-map.mjs [directory containing full9.jpg]
+// node src/tile-map.mjs [directory containing full9.jpg and full8.jpg]
 import fs from 'node:fs'
 import jpeg from 'jpeg-js'
 
@@ -38,7 +38,7 @@ const kernel = x => {
 }
 // Lanczos resampling across each aligned footprint, with sky rejected
 // prior to filtering so it cannot bleed into the outer ring.
-function sample(x,y) {
+function sample(x,y,skipSky=true) {
   let value=0, den=0
   for(let j=Math.floor(y)-2;j<=Math.floor(y)+3;j++) {
     if (j<0) continue
@@ -46,7 +46,7 @@ function sample(x,y) {
     for(let i=Math.floor(x)-2;i<=Math.floor(x)+3;i++) {
       const k=(j*im.width+i)*4
       const r=im.data[k], g=im.data[k+1], b=im.data[k+2]
-      if (b>r+4) continue
+      if (skipSky&&b>r+4) continue
       const w=wy*kernel(x-i)
       value+=w*(.31*r+.58*g+.11*b)
       den+=w
@@ -54,7 +54,7 @@ function sample(x,y) {
   }
   return den>.7 ? clamp(value/den,60,258) : NaN
 }
-const size=96, radius=44, width=3*size, height=size
+const size=96, radius=44, width=3*size, height=4*size
 const data=Buffer.alloc(width*height*4,255)
 for (let tile=0;tile<3;tile++) {
   const tone=new Float32Array(size*size)
@@ -95,5 +95,38 @@ for (let tile=0;tile<3;tile++) {
     const l=159+t*1.21+sharp-9*clamp((r-.88)/.11)
     for(let c=0;c<3;c++) data[p+c]=Math.round(clamp(l+[8,2,-5][c],51,236))
   }
+}
+// The upper south elevation retains a row of six worn or patched faces,
+// west of centre. Sample them individually, preserving the seams between
+// the pale infill and the broken barrel rim. Pixels beyond the disc are
+// padding for mipmaps, never the neighbouring sky or the pan tiles.
+const south=jpeg.decode(fs.readFileSync(dir+'/full8.jpg'),{useTArray:true,maxMemoryUsageInMB:1024})
+if(south.width!==5870||south.height!==3602)throw Error('Expected original 5870×3602 photo')
+const patched=[[2510,418,15.6],[2575,418,16.2],[2639,419,16.3],[2703,420,16.5],[2768,420,16.6],[2832,420,16.4]]
+for(const [k,[cx,cy,r]] of patched.entries()){
+ const at=(x,y)=>{const j=4*(x+y*south.width);return .3*south.data[j]+.6*south.data[j+1]+.1*south.data[j+2]}
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const a=i+.5-size/2,b=j+.5-size/2,s=r/Math.max(radius,Math.hypot(a,b))
+  const x=cx+s*a,y=cy+s*b,X=Math.floor(x),Y=Math.floor(y)
+  const l=lerp(lerp(at(X,Y),at(X+1,Y),x-X),lerp(at(X,Y+1),at(X+1,Y+1),x-X),y-Y)
+  const q=4*((1+Math.floor(k/3))*width*size+j*width+k%3*size+i)
+  const light=clamp(156+1.04*(l-163),36,217)
+  for(let c=0;c<3;c++)data[q+c]=Math.round(light+[3,2,1][c])
+ }
+}
+// End grain, exposed by the square cut above and the round cut below,
+// in the same photograph as the stamp impressions (full9). Six pairs
+// occupy the bottom 48 px strips, independent of the nine ceramic cells.
+const cuts=[[730,804,872,953,1031,1105],[731,804,871,956,1030,1102]]
+for(let row=0;row<2;row++)for(let k=0;k<6;k++){
+ const x=cuts[row][k],y=row?207:114
+ for(let j=0;j<48;j++)for(let i=0;i<48;i++){
+  const u=clamp((i-23.5)/20,-1,1),v=clamp((j-23.5)/20,-1,1)
+  const r=row?16/Math.max(1,Math.hypot(u,v)):10
+  const l=sample(x+u*r,y+v*r,false)
+  const value=clamp(159+(l-(row?132:212))*.94,71,206)
+  const q=4*((3*size+row*48+j)*width+k*48+i)
+  for(let c=0;c<3;c++)data[q+c]=Math.round(value+[10,3,-8][c])
+ }
 }
 fs.writeFileSync('assets/field/wadang.jpg', jpeg.encode({data,width,height},97).data)

@@ -67,6 +67,19 @@ with sync_playwright() as pw:
         }
       }
     """)
+    # A background plaque, bracket or beast must not trigger a second
+    # model download on entry to these self-contained details.
+    start=len(loads)
+    page.goto('http://127.0.0.1:3000/?eaves#wadang')
+    page.wait_for_selector('body[data-ready=true]')
+    for view,title in [('wadang','上檐瓦当'),('lowtiles','下檐瓦当'),('bell','风铎'),('steps','月台踏道')]:
+        page.evaluate('key=>location.hash=key',view)
+        page.wait_for_function("t=>document.querySelector('#active').textContent===t",arg=title)
+        page.evaluate('()=>new Promise(cb=>requestAnimationFrame(()=>requestAnimationFrame(cb)))')
+        assert loads[start:]==['guanyin.glb.gz'],loads
+        if view in ['bell','steps','wadang']:
+            page.screenshot(path='scratch/verify-mobile-'+view+'.png')
+    print('Eave and stair presets use only the overview pack',flush=True)
     start=len(loads)
     page.goto('http://127.0.0.1:3000/?corner#beasts')
     page.wait_for_selector('body[data-ready=true][data-ornaments=ready]')

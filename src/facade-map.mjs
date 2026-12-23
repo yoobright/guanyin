@@ -96,7 +96,10 @@ paint('curb',south,[3390,1644,3990,1635,3990,1738,3390,1748],{exposure:1.04})
 paint('upperWash',south,[4047,1040,4375,1031,4373,1144,4049,1148],{exposure:.88,colour:[1,.95,.95]})
 fs.writeFileSync('assets/field/facade.jpg',jpeg.encode({width,height,data:image},91).data)
 // The viewer requests photographic details only on opening the album.
-for(const [id,im,x,y,w,h] of [[31,load(31),1275,272,752,517],[34,load(4),3670,1790,1060,1325],[68,south,3205,2015,1480,506],[75,angle,1530,1897,1220,525],[98,south,2200,1070,1600,548]]){
+for(const [id,im,x,y,w,h] of [
+ [85,angle,870,2275,1190,502],[81,south,2394,325,1100,372],
+ [82,south,2615,1710,1160,468],[83,winter,3185,514,468,329],
+ [31,load(31),1275,272,752,517],[34,load(4),3670,1790,1060,1325],[68,south,3205,2015,1480,506],[75,angle,1530,1897,1220,525],[98,south,2200,1070,1600,548]]){
  const data=Buffer.alloc(w*h*4)
  for(let j=0;j<h;j++){
   const start=((y+j)*im.width+x)*4

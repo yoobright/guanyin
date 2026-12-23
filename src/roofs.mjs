@@ -42,23 +42,26 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
  // the tile, leaving just the lower half of the rear surface exposed.
  function endTile(g,x,y,shift,r,slot,tone){
   const p=[],uv=[],colors=[],norm=[],idx=[],h=height(y)
+  const worn=slot>=3,col=slot%3+.5,row=Math.floor(slot/3)
+  // The mortar patches stop behind the lip of the surviving barrels.
+  const faceZ=worn?.014:.041
   function ring(j,z,rho,light,front){
    const a=pi*j/10,c=cos(a),s=sin(a),dy=height(h+s*r*rho,1)-y
    p.push(r*c*rho,dy,z)
    norm.push(...(front?[0,0,front]:[c,s,0]))
    const t=44/96*(z===0?.80:rho)
-   if(front<0)uv.push((slot+.5+c*.21)/3,.84-s*.047)
-   else uv.push((slot+.5+c*t)/3,.5-s*t)
+   if(front<0)uv.push((col+c*.21)/3,(row+.84-s*.047)/4)
+   else uv.push((col+c*t)/3,(row+.5-s*t)/4)
    const v=tone*light
    colors.push(v,v,v)
   }
-  ring(0,.046,0,1,1)
+  ring(0,worn?.010:.046,0,1,1)
   for(let j=0;j<20;j++){
-   ring(j,.041,1,.95,1)
+   ring(j,faceZ,1,.95,1)
    idx.push(0,1+j,1+(j+1)%20)
   }
   for(let j=0;j<20;j++){
-   ring(j,.041,1,.9,0);ring(j,0,1,.67,0)
+   ring(j,faceZ,1,.9,0);ring(j,0,1,.67,0)
    const a=21+2*j,b=21+2*((j+1)%20)
    idx.push(a,a+1,b,b,a+1,b+1)
   }
@@ -66,13 +69,15 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    ring(j,0,1,.54,-1)
    if(j>=12)idx.push(61,61+j-10,60+j-10)
   }
-  surface(g,'wadang',p,uv,colors,idx,norm).position.set(x,y,.073+shift)
+  const tile=surface(g,'wadang',p,uv,colors,idx,norm)
+  tile.position.set(x,y,.073+shift)
+  tile.name=worn?'补灰瓦头':'檐口瓦当'
  }
  // Rectangular boards have continuous mitres. Round rafters share a section
  // at each bend and have only two exposed ends, including the paler end grain.
  const hip=new T.MeshStandardMaterial({vertexColors:true})
  hip.userData.tex='hip'
- function run(g,m,path,h,d,round=false,end=m,course=null){
+ function run(g,m,path,h,d,round=false,end=m,course=null,plumb=false){
   const pts=path.map(a=>new V(...a)),last=pts.length-1
   const p=[],uv=[],colors=[],norm=[],idx=[],N=round?8:4,wood=palette[m].userData.tex==='timber'
   let along=0,prev=[]
@@ -80,6 +85,8 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    if(k)along+=pts[k].distanceTo(pts[k-1])
    const dir=pts[Math.min(last,k+1)].clone().sub(pts[Math.max(0,k-1)]).normalize()
    const side=dir.clone().cross(new V(0,1,0)).normalize(),up=side.clone().cross(dir)
+   // Vertical mitre through the centreline, including the top bevel.
+   if(plumb)up.set(0,1.21,0)
    const ring=[],radial=[],row=[]
    for(let j=0;j<N;j++){
     const a=2*pi*j/N
@@ -127,7 +134,17 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
      idx.push(a,b,start,start,b,stop)
     }
    }
-   if(!k||k===last){
+   if(!k&&typeof end==='number'){
+    const face=[],coords=[],ids=[],tones=[]
+    for(const [j,pt] of ring.entries()){
+     face.push(...pt.toArray())
+     const s=radial[j].dot(side),t=radial[j].dot(up)
+     coords.push((end+.5+s*20/48)/6,(6+Number(round)+.5-t*20/48)/8)
+     tones.push(1,1,1)
+     if(j>1)ids.push(0,j,j-1)
+    }
+    surface(g,'wadang',face,coords,tones,ids).name=round?'圆椽头':'方椽头'
+   }else if(!k||k===last){
     const n=dir.clone().multiplyScalar(k?1:-1),a=p.length/3
     for(let j=0;j<N;j++){
      if(course)add(j,n,.16+.072*radial[j].dot(side),.18-.156*radial[j].dot(up))
@@ -137,18 +154,64 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    prev=row
   }
-  surface(g,course?hip:m,p,uv,colors,idx,norm)
+  return surface(g,course?hip:m,p,uv,colors,idx,norm)
  }
- function bell(g,x,y,z){
-  let b=group(g,x,y,z,pi/4)
-  cyl(b,'iron',0,-.138,0,.014,.323,.014,6)
-  orb(b,'bronze',0,-.215,0,.068,.065,.066)
-  lathe(b,'bronze',0,-.5,0,[[.106,0],[.128,.015],[.105,.049],[.077,.238],[.055,.261],[0,.262]],8)
-  cyl(b,'iron',0,-.586,0,.012,.233,.012,6)
-  let blade=new T.Shape()
-  blade.moveTo(0,0);blade.quadraticCurveTo(.055,-.06,.119,-.06);blade.lineTo(.098,-.159);blade.lineTo(0,-.249)
-  blade.lineTo(-.098,-.159);blade.lineTo(-.119,-.06);blade.quadraticCurveTo(-.055,-.06,0,0)
-  mesh(b,'bronze',new T.ExtrudeGeometry(blade,{depth:.016,bevelEnabled:false,curveSegments:3}),0,-.676,0)
+ // Both sides of the metal sheet are visible in the exported model. Fold
+ // its faces around an open mouth instead of adding a solid circular skirt.
+ // See the SE pair on the lower eaves in full8 and the oblique view full4.
+ function bell(g,x,y,z,inner,face){
+  const b=group(g,x,y,z,pi/4)
+  b.name='风铎'
+  // Compensate for the different vertical scales at the two eave levels.
+  const down=d=>height(height(y)-d,1)-y
+  const shoulder=inner?.128:.161,top=down(shoulder)
+  const link=down(shoulder-.041)
+  cyl(b,'iron',0,link/2,0,.006,-link,.006,4)
+  const loop=mesh(b,'iron',new T.RingGeometry(.014,.024,10),0,down(shoulder-.021),0)
+  loop.scale.y=(top-link)/-.041
+  loop.name='铎纽'
+  const p=[],idx=[],colors=[],uv=[]
+  const add=(x,y,z,tone)=>{
+   uv.push(x+z*.83,y)
+   p.push(x,y,z);colors.push(tone*.94,tone*.94,tone*1.12)
+   return p.length/3-1
+  }
+  // The small openings and notched lower edges are part of the outline.
+  // Each pair of neighbouring faces shares a low, pointed corner.
+  const vec=points=>points.map(([x,y])=>new T.Vector2(x,y))
+  const panel=vec([[-1,0],[-1,.268],[-.37,.238],[-.13,.22],[0,.201],
+   [.13,.22],[.37,.238],[1,.268],[1,0]])
+  const vent=vec([[0,.139],[.113,.15],[0,.161],[-.113,.15]])
+  const tris=T.ShapeUtils.triangulateShape(panel,[vent])
+  const crown=add(0,top,0,.8)
+  for(let j=0;j<6;j++){
+   const a=j*pi/3,l=p.length/3
+   for(const {x:u,y:d} of [...panel,...vent]){
+    const r=.046+.082*d/.268,h=r*u*.5,w=r*cos(pi/6)
+    add(h*cos(a)+w*sin(a),down(shoulder+d),w*cos(a)-h*sin(a),d>.23?.63:d===0?.84:1)
+   }
+   for(const [a,b,c] of tris)idx.push(l+a,l+c,l+b)
+   idx.push(crown,l,l+8)
+  }
+  surface(b,'bronze',p,uv,colors,idx).name='铎身'
+  const stem=down(shoulder+.332)
+  cyl(b,'iron',0,(top+stem)/2,0,.006,top-stem,.006,4)
+  const tongue=mesh(b,'iron',new T.OctahedronGeometry(.045),0,down(shoulder+.254),0)
+  tongue.name='铎舌'
+  tongue.scale.y=1.45
+  // A shallow fold stiffens the broad wind plate. Its two cut edges are
+  // stepped and the bottom is nearly flat. The plates swing independently.
+  const vane=group(b,0,0,0,(face%2?pi/2:0)-pi/4+(inner?.24:-.19))
+  const edge=[[0,.015],[.104,0],[.085,.045],[.098,.073],[.071,.106],[.069,.134],[0,.147]]
+  for(const s of signs){
+   const p=[],idx=[],uv=[]
+   for(const [i,[x,d]] of edge.entries()){
+    p.push(x*s,down(shoulder+.312+d),-x*.33)
+    uv.push(.5+x*s,.5+d)
+    if(i>1)s>0?idx.push(0,i,i-1):idx.push(0,i-1,i)
+   }
+   surface(vane,'bronze',p,uv,edge.flatMap(()=>[.46,.42,.62]),idx).name='风招'
+  }
  }
  for(let high of [false,true]){
   let g=high?roof:skirt, X=high?13.562:13.495,Z=high?10.577:10.51,L=high?5.98:3.48,Y=high?16.99:7.37
@@ -159,7 +222,11 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    const point=(x,t,dy=0)=>[x,Y+rise(t)+tip(w-Math.abs(x),t)+dy,-t]
    // A single span covers the straight middle of each course. Keep the
    // sampling dense only in the rising corners. Match rows at the hip.
-   const span=high?5.34:4.66,steps=high?11:8,nt=Math.round(w*2/.32),step=w*2/nt
+   // Counted independently on the southern photograph (full8) and the
+   // eastern elevation. The lower returns use the measured front pitch.
+   const span=high?5.34:4.66,steps=high?9:7
+   const nt=high?(i%2?58:74):Math.round(w*2/.315),step=w*2/nt
+   side.name=(high?'上檐':'下檐')+'南东北西'[i]+'面'
    function cross(k,half){
     return k<=steps?-half+span*half/w*k/steps:half-span*half/w*(2*steps+1-k)/steps
    }
@@ -187,8 +254,11 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     const tipTile=j===0||j===nt-1
     const x=(j+.5)*step-w+(j===0?.041:j===nt-1?-.041:0),last=w-Math.abs(x),length=last>=L?end:last
     const shift=tipTile?.084:0,startZ=.073+shift,y=point(x,-.07-shift)[1]+.018
-    const n=Math.ceil((length+startZ)/1.02),tone=.90+.18*rand()
-    const slot=sequence[(j-Math.floor(nt/2)+70)%7]
+    const n=Math.ceil((length+startZ)/1.21),tone=.90+.18*rand()
+    // Six adjacent recessed ends to the west of the axis in the 2020
+    // photograph (x=2510…2832 px). Do not repeat these on the back.
+    const offset=j-Math.floor(nt/2)
+    const slot=high&&i===0&&offset>=-7&&offset<=-2?offset+10:sequence[(offset+70)%7]
     endTile(side,x,y,shift,radius,slot,.55+.45*tone)
     // Ten edges precisely match the exposed half of the circular rim.
     // The next row transitions to the five edges needed farther upslope.
@@ -213,24 +283,34 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
      }
     }
     surface(side,'tile',p,uv,colors,idx,norm)
-    if(j<nt-1)grid(side,'ridge',4,2,(u,v,k,l)=>{
-     const xx=x+u*(step-(j===nt-2?.041:0)),arc=.018+.053*sin(pi*u)
-     const dy=l===2?.002:-arc-(l===0?.028:0)
-     return [xx,point(xx,0)[1]+dy,[.078,.086,-.012][l],u*.2,v*.085,[.88,1.27,.83][l]]
-    })
-    const start=Math.min(length,high?3.65:3.73)
-    if(start>.47)run(side,'wood',[point(x,.412,-.395),point(x,start,-.40)],.152,.152,true,'faded')
-    if(start>.13)run(side,'wood',[point(x,-.013,-.262),point(x,Math.min(1.95,start),-.29)],.113,.111,false,'end')
+    if(j<nt-1){
+     // The pan returns under both circular rims. Its front edge is an
+     // open, curved lip with a distinct underside, not a pointed drip.
+     const next=(j+1.5)*step-w-(j===nt-2?.041:0)
+     grid(side,'mortar',6,2,(u,v,k,l)=>{
+      const xx=x+.045+u*(next-x-.09),sag=.061*(1-(2*u-1)**2)
+      const dy=l===2?.002:-.011-sag-(l===0?.025:0)
+      return [xx,point(xx,0)[1]+dy,[.081,.085,-.026][l],u*.2,v*.085,[.69,.99,.82][l]]
+     }).name='勾头间板瓦'
+    }
+   }
+   // In full8 and full9 the square fly rafters are directly above the
+   // round rafters, but their pitch is independent of the tiles.
+   const rafters=Math.round(w*2/.25)
+   for(let j=0;j<rafters;j++){
+    const x=w*((j+.5)*2/rafters-1),start=Math.min(w-Math.abs(x),high?3.65:3.73)
+    if(start>.47)run(side,'wood',[point(x,.412,-.395),point(x,start,-.40)],.143,.13,true,j%6).name='圆檐椽'
+    if(start>.13)run(side,'wood',[point(x,-.013,-.262),point(x,Math.min(1.95,start),-.29)],.103,.084,false,j%6).name='方飞椽'
    }
    // A corner belongs to the right-hand end of one face only.
    let hp=(t,y)=>point(w-t,t,y)
    for(let [offset,h,b,m] of [[-.38,.324,.335,'dark'],[-.186,.23,.378,'wood'],[.133,.26,.357,'mortar'],[.248,.051,.379,'mortar'],[.272,.032,.398,'lip'],[.313,.062,.323,'ring'],[.36,.041,.342,'mortar'],[.39,.042,.36,'lip']]){
-    const path=Array.from({length:17},(_,k)=>hp(k*L/16+(k===0?-.014:k===16?.014:0),offset))
-    const course=offset<0?null:offset===.133?{id:0,panel:high?8:10}:{id:offset===.31?1:2}
+    const path=Array.from({length:11},(_,k)=>hp(k*L/10+(k===0?-.014:k===10?.014:0),offset))
+    const course=offset<0?null:offset===.133?{id:0,panel:high?5:6}:{id:offset===.313?1:2}
     run(side,m,path,h,b,false,m,course)
    }
    ornaments(side,hp,high,i)
-   for(let t of [.305,1.056])bell(side,...hp(t,-.493))
+   for(const t of [.305,1.056])bell(side,...hp(t,-.493),t>1,i)
    if(!high)curb(side,width(L),L,Y+rise(L)-.166)
   })
   if(high){
@@ -268,28 +348,48 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
      box(q,'slate',x,y+.364,z,.189,.473,.364)
      box(q,'mortar',x,y+.583,z,.504,.088,.366)
      rakeRider(q,x,y+.622,z,t*pi/2)
-     for(const [m,dy,h,d] of [['dark',-.19,.39,.276],['faded',-.392,.089,.282]]){
-      const path=Array.from({length:10},(_,k)=>[t*k*B/9,Y+rise(Z-k*B/9)+dy,-.041])
-      run(q,m,path,h,d)
+     // Two broad planks form the bargeboard. The short covers on its
+     // outer edge sit over a continuous scalloped return, with the
+     // exposed portion ending where the gable meets the horizontal roll.
+     const rake=d=>Y+rise(Z-d)
+     for(const [m,dy,h,d,z] of [['mortar',-.123,.251,.301,-.014],
+       ['wood',-.429,.285,.272,-.011],['dark',-.583,.046,.278,-.017],
+       ['wood',-.755,.292,.273,-.032]]){
+      const path=Array.from({length:10},(_,k)=>[t*k*B/9,rake(k*B/9)+dy,z])
+      run(q,m,path,h,d,false,m,null,true).name=dy<-.25?'博风板':'山花瓦底'
      }
-     // Projecting purlin ends and the stepped trim below the bargeboard.
-     for(let j=1;j<=17;j++){
-      const u=B*j/18
-      cyl(q,'faded',t*u,Y+rise(Z-u)-.111,.112,.065,.092,.065,8).rotation.x=pi/2
+     const pitch=.245
+     for(let j=0;j<14;j++){
+      const u=pitch*(j+1)
+      const cap=cyl(q,'slate',t*u,rake(u)-.205,.148,.075,.089,.075,12)
+      cap.rotation.x=pi/2
+      cap.scale.z/=1.178
+      cap.name='山花瓦头'
+      grid(q,'lip',5,2,(f,v,k,l)=>{
+       const a=pitch*(j+f),h=rake(a)-.223-.083*sin(pi*f)
+       return [t*a,l===0?rake(a)-.048:h-(l===2?.037:0),[.129,.17,.141][l],a*.32,v*.095,[.81,1,.51][l]]
+      },t>0).name='山花瓦口'
      }
     }
+    const centre=cyl(q,'slate',0,top-.205,.148,.075,.089,.075,12)
+    centre.rotation.x=pi/2
+    centre.scale.z/=1.178
+    centre.name='山花顶瓦'
     for(let j=-23;j<=23;j++){
      const x=j*B/24,lo=base+.145,hi=Y+rise(Z-Math.abs(x))-.213
      if(hi<=lo)continue
      // Staggered voids in the east gable. The tall central vent sits
      // above a lower opening offset towards the south, clear of the coping.
-     const vent=j===-1||j===0,lower=s>0&&(j===-4||j===-3)
-     const plank=(a,b)=>box(q,'wood',x,(a+b)/2,-.215,B/24-.004,b-a,.102,.5)
+     const vent=s>0?j===-1:j===0,lower=s>0&&(j===-4||j===-3)
+     const half=B/48-.002,extra=.028
+     const left=x-half+(s>0&&j===0?extra:0)-(vent&&s>0?extra:0)
+     const right=x+half-(s>0&&j===-2?extra:0)+(vent&&s>0?extra:0)
+     const plank=(a,b)=>box(q,'wood',(left+right)/2,(a+b)/2,-.215,right-left,b-a,.102)
      if(!vent&&!lower){plank(lo,hi);continue}
-     const sill=base+(vent?.895:.462),head=sill+(vent?.59:.302)
+     const sill=base+(vent?.812:.462),head=sill+(vent?.473:.235)
      plank(lo,sill);plank(head,hi)
-     if(j===(vent?0:-3)){
-      const width=2*B/24,mid=x-B/48
+     if(vent||j===-3){
+      const width=vent?B/24+(s>0?.056:0):2*B/24,mid=vent?x:x-B/48
       const shade=box(q,'deep',mid,(sill+head)/2,-.438,width+.023,head-sill,.023)
       shade.name=vent?'山花上孔':'山花下孔'
       for(const d of [-1,1])box(q,'dark',mid+d*(width+.013)/2,(sill+head)/2,-.338,.016,head-sill,.184)
@@ -297,7 +397,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
      }
     }
     box(q,'dark',0,base+.15,-.155,2*B+.22,.264,.31)
-    for(const [m,off,h,d] of [['mortar',.164,.337,.424],['edge',.336,.049,.44],['lip',.401,.101,.362]]){
+    for(const [m,off,h,d] of [['mortar',.17,.319,.424],['edge',.32,.046,.44],['lip',.395,.092,.394],['lime',.133,.035,.466],['lime',.374,.036,.452]]){
      box(q,m,0,base+off,.021,2*B+.24,h,d)
     }
    }

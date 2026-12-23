@@ -30,14 +30,20 @@ with sync_playwright() as pw:
     if not offline:assert requests.count('guanyin.glb.gz')==1,requests
     print('overview ok, requests',requests,flush=True)
     p.click('#photos')
-    assert p.locator('#tabs button').count()==25
+    assert p.locator('#tabs button').count()==30
     for i in range(p.locator('#tabs button').count()):
         p.locator('#tabs button').nth(i).dispatch_event('click')
+        if p.inner_text('#photoName')=='山花与瓦口':
+            assert p.locator('#fieldLinks a').count()==3 and not p.is_visible('#photoArea')
+            continue
         if p.inner_text('#photoName')=='北面实拍':
             assert p.locator('#fieldLinks a').count()==4 and not p.is_visible('#photoArea')
             continue
         if p.inner_text('#photoName')=='东山两角':
             assert p.locator('#fieldLinks a').count()==3 and p.is_visible('#photoArea')
+        if p.inner_text('#photoName')=='檐角风铎':
+            assert p.inner_text('#author').startswith('Patrick20242023')
+            assert '东南上檐' in p.inner_text('#description')
         if p.inner_text('#photoName')=='东正吻':
             assert p.inner_text('#license')=='CC BY-SA 3.0'
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
@@ -65,7 +71,13 @@ with sync_playwright() as pw:
     for mode in ['front','section','joint','plaque','beasts','top','deity','all']:
         p.click('[data-mode="'+mode+'"]')
         p.wait_for_selector('body[data-family="'+mode+'"]')
-        if mode=='front':p.locator('#options button').nth(1).click()
+        if mode=='front':
+            p.locator('#options button').last.click()
+            p.click('#photos')
+            assert p.inner_text('#photoName')=='月台踏道'
+            p.click('#match')
+            assert p.inner_text('#active')=='月台踏道'
+            p.locator('#options button').nth(1).click()
         key={'section':'statue','joint':'wood','beasts':'ornaments','plaque':'boards'}.get(mode)
         if key:p.wait_for_function('key=>document.body.dataset[key]==="ready"',arg=key,timeout=50000)
         if mode=='joint':
@@ -103,11 +115,11 @@ with sync_playwright() as pw:
             options=p.locator('#options button')
             assert options.all_inner_texts()==['歇山顶','山花','西正吻','东正吻','脊心小亭','上檐瓦当','下檐瓦当','风铎']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            for i,title in [(2,'西正吻'),(3,'东正吻'),(4,'脊心小亭')]:
+            for i,title in [(1,'山花与瓦口'),(2,'西正吻'),(3,'东正吻'),(4,'脊心小亭'),(5,'上檐瓦当'),(6,'下檐瓦当'),(7,'檐角风铎')]:
                 options.nth(i).dispatch_event('click')
                 p.dispatch_event('#photos','click')
                 assert p.inner_text('#photoName')==title
-                assert p.locator('#description a').get_attribute('href').endswith('?page=110')
+                assert p.locator('#description a').get_attribute('href').endswith('?page=7' if i==1 else '?page=110')
                 p.dispatch_event('#album .dismiss','click')
             for i,key in [(5,'wadang'),(6,'lowtiles')]:
                 options.nth(i).click()

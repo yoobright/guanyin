@@ -9,7 +9,7 @@ const credits=Object.fromEntries(sourceRows.map(row=>{
  const [id,title,,,author,license,licenseURL,url]=row.split('\t')
  return [id.slice(4),{title,author,license,licenseURL,url}]
 }))
-const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2,10,15],hip:[8],wadang:[9],joint:[9,1,8],crest:[8,14],tile:[4,14],column:[14,8],facade:[8,14,15],gallery:[8,14]}
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2,10,15],hip:[8],wadang:[9,8],joint:[9,1,8],crest:[8,14],tile:[4,14],column:[14,8],facade:[8,14,15],gallery:[8,14]}
 scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023, Xin, Hat600. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
@@ -39,6 +39,7 @@ for(let name of ['timber','wall','stone','statue',...field]){
   if(name==='gallery')extras.adaptation='Main railing panels, painted balusters and edge beams sampled on the south elevation.'
   if(name==='joint')extras.adaptation='Rectified photographs of upper, lower and interior bracket faces. Fine grain from timber below the inner plaque and flaking paint from the doorway rail above.'
   if(name==='crest')extras.adaptation='Paired ridge finials and frieze taken from the south elevation. Profile checked against the 1932 survey, fig. 53.'
+  if(name==='wadang')extras.adaptation='Three moulded impressions, six patched end tiles and twelve rafter end faces from the upper south eave.'
   if(name==='tile')extras.adaptation='Eight rectified segments of roof tiles with reconstructed overlaps.'
   let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}

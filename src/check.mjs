@@ -39,7 +39,7 @@ function checkAtlas(name,indices,uv,scale,overview=false){
   if(name==='gallery')cells[i]=rectAt(galleryFields,u*1024,v*256)
   if(name==='joint')cells[i]=rectAt(joinery,u*atlasSize,v*atlasSize)
   if(name==='hip')cells[i]=v<.375?0:v<.5?1:v<.625?2:3
-  if(name==='wadang')cells[i]=Math.floor(3*u)
+  if(name==='wadang')cells[i]=v<.75?Math.floor(3*u)+3*Math.floor(4*v):9+Math.floor(u*6)+6*Math.floor((v-.75)*8)
   if(name==='ceramics'){
    const piece=Math.floor(u*4)+4*Math.floor(v*4)
    assert(u>0&&v>0&&u<1&&v<1,'Ceramic UV outside atlas')
