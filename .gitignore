@@ -3,6 +3,7 @@ scratch/
 *.log
 __pycache__/
 *.glb
+!/assets/guanyin.glb
 独乐寺观音阁·三维图录.html
 *.zip
 

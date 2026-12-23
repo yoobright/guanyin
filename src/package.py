@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root=Path('.')
 sources=['README.md','.gitignore','package.json','package-lock.json','preview.png','独乐寺观音阁.glb',
          'public/index.html','public/style.css','public/view.js','public/NOTICE.txt','public/poster.webp',
-         'public/song.woff2','public/photos/plate.webp','assets/field/sources.tsv','assets/maps/letters.json']
+         'public/song.woff2','public/photos/plate.webp','assets/field/sources.tsv','assets/maps/letters.json','assets/guanyin.glb']
 for pattern in ['src/*.mjs','src/*.js','src/*.cpp','src/*.py','src/*.html','src/*.css',
                 'assets/maps/*.jpg','assets/field/*.jpg','public/*.glb.gz','public/photos/[0-9]*.jpg']:
     sources.extend(p.as_posix() for p in sorted(root.glob(pattern)))

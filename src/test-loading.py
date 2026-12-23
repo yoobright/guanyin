@@ -93,6 +93,12 @@ with sync_playwright() as pw:
     page.wait_for_function('uploads.some(([w,h])=>w===2048 && h===2048)')
     page.wait_for_function('uploads.some(([w,h])=>w===1536 && h===1024)')
     assert loads[start:].count('wood.glb.gz')==1,loads
+    start=len(loads)
+    page.goto('http://127.0.0.1:3000/?interior#sanctum')
+    page.wait_for_selector('body[data-ready=true][data-statue=ready]')
+    page.wait_for_function('uploads.filter(([w,h])=>w===4096 && h===4096).length>=2')
+    page.wait_for_function('uploads.some(([w,h])=>w===2048 && h===2048)')
+    assert sorted(loads[start:])==['guanyin.glb.gz','statue.glb.gz'],loads
     print('WebGL texture uploads',page.evaluate('uploads'),flush=True)
     assert not errors,errors
     print('Transparent gzip, 503 fallback, retry, JS decompression, mobile controls and plaque zoom passed',flush=True)

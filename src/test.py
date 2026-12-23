@@ -126,7 +126,20 @@ with sync_playwright() as pw:
                 assert p.inner_text('#active')==('上檐瓦当' if i==5 else '下檐瓦当')
                 if not offline:assert p.url.endswith('#'+key)
             print('tile views ok',flush=True)
-        if mode=='deity':p.locator('#options button').nth(1).click()
+        if mode=='deity':
+            options=p.locator('#options button')
+            assert options.all_inner_texts()==['全像','面部','莲座','阁内仰望','藻井']
+            for i,title in enumerate(options.all_inner_texts()):
+                options.nth(i).dispatch_event('click')
+                assert p.inner_text('#active')==title
+                assert p.locator('#parts input:checked').count()==(8 if i>=3 else 1)
+                assert p.get_attribute('#cut','aria-pressed')=='false'
+            p.click('#photos')
+            assert p.inner_text('#photoName')=='十一面观音'
+            assert p.get_attribute('#description a','href').endswith('?page=8')
+            p.click('#match')
+            assert p.inner_text('#active')=='藻井'
+            print('statue and interior presets ok',flush=True)
     p.click('#plus');p.click('#minus');p.click('#spin');p.click('#spin')
     if use_mobile:p.touchscreen.tap(w/2,h/2)
     else:

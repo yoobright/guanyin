@@ -61,6 +61,28 @@ for(const [key,n] of Object.entries({东联:1,西联:1,内开隔扇:16,镂空横
  assert.equal(named(root,key).length,n,key)
 }
 const deck=root.getObjectByName('mezzanine')
+const gallery=root.getObjectByName('gallery')
+assert.equal(named(deck,'井栏望柱').length,4)
+assert.equal(named(gallery,'井栏望柱').length,6)
+assert.equal(named(gallery,'斜抹梁').length,4)
+assert.equal(named(gallery,'平棊底板').length,4)
+assert.equal(named(root,'斗八藻井').length,1)
+for(const storey of [deck,upper]){
+ const inner=named(storey,'内槽柱').map(point)
+ for(const bottom of named(hall,'内槽柱').map(point))assert(inner.some(p=>above(p,bottom)))
+}
+// Shoot down through the mezzanine and upper deck separately. The same
+// point in the plan may be over either the stair void or the turning landing.
+function onFloor(g,y,x,z){
+ const ray=new T.Raycaster(new T.Vector3(x,y+.005,z),new T.Vector3(0,-1,0),0,.01)
+ return ray.intersectObject(g,true).length>0
+}
+for(const [x,z,mid,high] of [[0,0,false,false],[0,2.9,true,false],[4,2,false,true],
+ [5.6,1,false,true],[-7.705,-3,false,true],[-8.595,-3,true,false],[-8.595,-4.65,true,true]]){
+ assert.equal(onFloor(deck,7.56,x,z),mid,'暗层楼板开口')
+ assert.equal(onFloor(gallery,11.04,x,z),high,'上层楼板开口')
+}
+console.log('Inner columns, balustrades, well openings and stair landing checked')
 for(const [pos,n,jumps] of [['column',14,3],['middle',5,3],['projectingMiddle',1,3],['gableMiddle',4,2],['cloudMiddle',8,2]]){
  const sets=named(deck,'deck_'+pos)
  assert.equal(sets.length,n,pos)

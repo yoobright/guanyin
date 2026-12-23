@@ -1,6 +1,6 @@
-// Outer balustrade. The southern elevation gives the intervals and the
-// oblique view resolves both returns of the short projecting platform.
-export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
+// The interior balustrades reuse the painted timber and profiles sampled on
+// the outer gallery. Their panel heights and intervals follow the section.
+export function railJoinery({mesh,T},inside=false){
  const material=new T.MeshStandardMaterial()
  material.userData.tex='gallery'
  // Pixel rectangles excluding the image gutters. v grows downwards.
@@ -55,10 +55,10 @@ export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
     ids.push(a,b,a+6,a+6,b,b+6)
    }
   }
-  surface(g,p,t,ids).name='平座束腰栏柱'
+  surface(g,p,t,ids).name=inside?'井栏束腰栏柱':'平座束腰栏柱'
  }
  function post(g,x,z,i){
-  timber(g,x,.492,z,.155,.984,.155,upright).name='平座望柱'
+  timber(g,x,.492,z,.155,.984,.155,upright).name=inside?'井栏望柱':'平座望柱'
   // Flat-topped, waisted square cap. The lower lip sits on the post head.
   const field=[260+64*(i%2),68,56,72],p=[],t=[],ids=[]
   for(const [k,[v,r]] of [[0,.086],[.16,.086],[.27,.067],[.52,.081],[.81,.063],[.9,.079],[1,.079]].entries()){
@@ -91,10 +91,16 @@ export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
    }else if(close)support(g,x+(j?-.16:.16),j)
    if(j){
     const l=xs[j-1]+(j===1?.07:.107),r=x-(end?.07:.107)
-    timber(g,(l+r)/2,.112,0,r-l,.224,.087,[4+256*((j-1)%4),4,248,56]).name='回纹栏板'
+    timber(g,(l+r)/2,.112,0,r-l,.224,.087,[4+256*((j-1)%4),4,248,56]).name=inside?'井栏下板':'回纹栏板'
    }
   }
  }
+ return {post,run,rail,support,timber,stile,trim,fascia,returnBeam}
+}
+// Outer balustrade. The southern elevation gives the intervals and the
+// oblique view resolves both returns of the short projecting platform.
+export function galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T}){
+ const {post,run,timber,trim,fascia,returnBeam}=railJoinery({mesh,T})
  const equal=n=>Array.from({length:n+1},(_,j)=>j/n)
  // Normalised positions between the newels in the axial photographs.
  // The north run retains a continuous lower board below the vacant socket.

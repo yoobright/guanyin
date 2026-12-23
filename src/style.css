@@ -161,8 +161,8 @@ body:is([data-family=joint],[data-family=plaque],[data-family=beasts],[data-fami
 @media(max-width:805px) and (min-width:721px){#orientation svg{width:36px}#about{right:15px}nav button{font-size:13px;gap:4px;padding-inline:5px}}
 
 @media(max-width:560px){
- body:is([data-family=joint],[data-family=top],[data-family=beasts]) #options{width:min(95vw,408px);flex-wrap:wrap;gap:1px}
- body:is([data-family=joint],[data-family=top],[data-family=beasts]) #options button{flex:1 0 auto;padding:7px 2px;letter-spacing:0}
+ body:is([data-family=joint],[data-family=top],[data-family=beasts],[data-family=deity]) #options{width:min(95vw,408px);flex-wrap:wrap;gap:1px}
+ body:is([data-family=joint],[data-family=top],[data-family=beasts],[data-family=deity]) #options button{flex:1 0 auto;padding:7px 2px;letter-spacing:0}
  body[data-family=joint] #options button{flex-basis:18%}
  body[data-family=top] #options button{flex-basis:23%}
 }

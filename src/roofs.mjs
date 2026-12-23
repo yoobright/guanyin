@@ -408,41 +408,84 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
     cyl(g,'wood',0,h,z,.206,14.56,.206,14).rotation.z=pi/2
    }
    for(let x of [-6.725,-2.375,2.375,6.725]){
+    // Seat short posts between the actual faces of consecutive ties.
+    let seat=16.81+.319
     box(g,'wood',x,16.81,0,.44,.638,14.12)
     for(let k=1;k<4;k++){
-     let b=(4-k)*1.96,h=Y+rise(Z-b)-.914,lo=k===1?17.07:Y+rise(Z-b-1.96)-.638
+     let b=(4-k)*1.96,h=Y+rise(Z-b)-.914
      box(g,'wood',x,h,0,.359,.504,b*2+.376)
-     for(let t of signs)box(g,'paint',x,(lo+h)/2,b*t,.361,h-lo,.362)
+     if(h-.252>seat)for(let t of signs)box(g,'paint',x,(seat+h-.252)/2,b*t,.35,h-.252-seat,.362)
+     seat=h+.252
     }
-    box(g,'wood',x,top-1.421,0,.307,1.568,.383)
+    const ridgeSeat=top-.484-.206
+    box(g,'wood',x,(seat+ridgeSeat)/2,0,.307,ridgeSeat-seat,.383)
    }
    for(let s of signs)for(let j=0;j<38;j++){
     let x=(j-18.5)*.368
     const path=Array.from({length:5},(_,k)=>[x,Y+rise(Z-k*1.68)-.286,k*1.68*s])
     run(g,'faded',path,.124,.124,true)
    }
-   // Octagonal coffer above the figure, viewed from the well.
-   const coffer=group(g,0,.96,0)
-   for(let s of signs){
-    box(g,'wood',0,17.212,2.668*s,6.02,.25,.36)
-    box(g,'red',0,17.962,2.668*s,6.02,.525,.294)
-    box(g,'wood',s*2.668,17.962,0,.294,.525,5.31)
-    for(let t of signs)box(g,'paint',2.375*s,17.508,2.668*t,.278,.489,.313)
+   // Liang, 薊縣獨樂寺觀音閣山門考, 卷首圖五 and p.72: 斗八藻井,
+   // fine triangular lattice, surrounded by 平闇 with ~28 cm clear squares.
+   // Section heights are read against the 4.75 m bay. Centre and cap are
+   // fitted to the offset lotus seat and the two rows of crown ornaments.
+   const zc=-1.25, rim=2.10, cap=.44, spring=height(16.05,1), apex=height(17.875,1)
+   const well=group(g,0,spring,zc), riseH=apex-spring, tan=Math.tan(pi/8)
+   well.name='斗八藻井'
+   // Red backing and square lattice on the perimeter, carried by the ties.
+   function panel(x,z,w,d){
+    const nx=Math.round(w/.332),nz=Math.round(d/.332)
+    box(g,'red',x,spring+.013,z,w,.045,d)
+    for(let j=1;j<nx;j++)box(g,'teal',x+w*(j/nx-.5),spring-.041,z,.052,.068,d)
+    for(let j=1;j<nz;j++)box(g,'teal',x,spring-.046,z+d*(j/nz-.5),w,.072,.052)
    }
-   for(let k=0;k<7;k++){
-    let r=2.82-k*.324,y=17.354+k*.158
-    for(let j=0;j<8;j++){
-     let a=j*pi/4,b=group(coffer,0,y,0,a);b.translateZ(r)
-     box(b,k%2?'paint':'teal',0,0,0,r*.836,.185,.351)
-     box(b,'bronze',0,-.106,0,r*.836,.049,.098)
-     box(b,'red',0,.054,-.179,r*.81,.117,.203)
+   for(let s of signs){
+    panel(4.55*s,0,3.992,7.48)
+    box(g,'teal',2.147*s,spring-.06,0,.098,.134,7.48)
+    const endZ=zc+s*rim
+    box(g,'wood',0,spring-.108,endZ,4.75,.187,.167)
+    box(g,'wood',0,spring-.108,s*3.74,13.45,.187,.19)
+    panel(0,(endZ+s*3.74)/2,4.26,3.74-s*endZ)
+   }
+   for(let j=0;j<8;j++){
+    const facet=group(well,0,0,0,j*pi/4)
+    const y=r=>riseH*(rim-r)/(rim-cap)
+    const panelPoint=(u,v)=>{
+     const r=cap+v*(rim-cap), x=(u*2-1)*tan*r
+     return [x,y(r),r,x,r]
+    }
+    grid(facet,'red',1,1,panelPoint)
+    // Intersect the three families of parallel battens with the sloped
+    // trapezoid. The varying depth keeps their broad faces from coinciding.
+    const width=2*rim*tan/10, pitch=(rim-cap)/14
+    for(let i=1;i<14;i++){
+     const r=cap+i*pitch
+     box(facet,'teal',0,y(r)-.024,r,2*r*tan,.059,.029)
+    }
+    const slope=width/(2*pitch)
+    for(let s of signs)for(let i=-4;i<=8;i++){
+     const b=rim*slope-i*width
+     const lo=Math.max(cap,b/(slope+tan)),hi=Math.min(rim,b/(slope-tan))
+     if(hi-lo<.03)continue
+     const point=r=>[s*(r*slope-b),y(r)-.023+s*.004,r]
+     beam(facet,'teal',point(lo),point(hi),.041,.029)
+    }
+    beam(facet,'teal',[cap*tan,riseH,cap],[rim*tan,0,rim],.147,.119)
+    box(facet,'teal',0,-.068,rim,rim*tan*2+.047,.151,.123)
+    box(facet,'teal',0,riseH-.037,cap,2*cap*tan+.048,.105,.092)
+    if(j%2===0)continue
+    // Clip the four corner pieces of the square ceiling to the octagon.
+    const corner=group(facet,0,0,0,-pi/4), a=rim*tan
+    const triangle=[a,0,rim,rim,0,rim,rim,0,a]
+    surface(corner,'red',triangle,[0,1,1,1,1,0],Array(9).fill(1),[0,2,1])
+    for(let i=1;i<4;i++){
+     const r=rim-(rim-a)*i/4,d=r-a
+     box(corner,'teal',r,-.036,rim-d/2,.049,.074,d)
+     box(corner,'teal',rim-d/2,-.04,r,d,.079,.049)
     }
    }
-   cyl(coffer,'teal',0,18.299,0,1.06,.123,1.06,32)
-   for(let i=0;i<16;i++){
-    let p=group(coffer,0,18.22,0,pi*i/8);orb(p,'gold',0,0,.542,.097,.066,.38)
-   }
-   orb(coffer,'red',0,18.174,0,.306,.134,.306,16)
+   const lid=cap/Math.cos(pi/8)
+   cyl(well,'red',0,riseH,0,lid,.075,lid,8).rotation.y=pi/8
   }
  }
 }

@@ -21,7 +21,7 @@ function attr(index,Type){
 // Absolute error in metres. Keep all faceted profiles and the building envelope.
 const levels={
  guanyin:['boards',.52,.004],pumen:['boards',1,0],juzu:['boards',1,0],
- hip:['ornaments',1,0],ceramics:['ornaments',.23,.042],statue:['statue',.22,.019],
+ hip:['ornaments',1,0],ceramics:['ornaments',.23,.042],statue:['statue',.37,.028],
  facade:['wood',1,0],column:['wood',.34,.004],joint:['wood',.62,.007]
 }
 function thumbnail(image,size){
@@ -41,7 +41,7 @@ function thumbnail(image,size){
  return jpeg.encode({width,height,data},79).data
 }
 const ext='EXT_meshopt_compression',step=1/1280
-const texel=mat=>mat.name==='statue'||['timber','wall','stone','tile'].includes(mat.name)?1/2048:1/8192
+const texel=mat=>mat.name==='statue'?1/32768:['timber','wall','stone','tile'].includes(mat.name)?1/2048:1/8192
 // Edge collapses can leave three collinear samples on a photo. Offset a
 // corner by a single fixed-point step, less than 1/20 of a thumbnail texel.
 function restoreUVs(ids,uv){
@@ -118,12 +118,16 @@ function build(part){
   if(materials.has(src.name))return materials.get(src.name)
   const o=structuredClone(src),m=o.pbrMetallicRoughness.baseColorTexture
   const mat=o.pbrMetallicRoughness
-  if(overview&&levels[src.name])delete mat.metallicRoughnessTexture
-  for(const map of [m,mat.metallicRoughnessTexture])if(map){
+  if(overview&&levels[src.name]){
+   delete mat.metallicRoughnessTexture
+   delete o.normalTexture
+   mat.metallicFactor=0
+  }
+  for(const map of [m,mat.metallicRoughnessTexture,o.normalTexture])if(map){
    const image={...source.images[source.textures[map.index].source]}
    let pixels=data(image.bufferView)
    if(overview&&levels[src.name]){
-    const size={facade:512,joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
+    const size={statue:512,facade:512,joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
     pixels=thumbnail(pixels,size)
    }
    image.bufferView=gl.bufferViews.push(append(pixels))-1
@@ -155,6 +159,7 @@ function build(part){
    const pos=attr(p.attributes.POSITION,Float32Array),normal=attr(p.attributes.NORMAL,Int8Array)
    const uv=p.attributes.TEXCOORD_0==null?null:attr(p.attributes.TEXCOORD_0,Float32Array)
    const colors=attr(p.attributes.COLOR_0,Uint8Array)
+   const tangent=p.attributes.TANGENT==null||overview?null:attr(p.attributes.TANGENT,Int8Array)
    if(overview&&lod&&lod[1]<1){
     const target=Math.floor(ids.length*lod[1]/3)*3
     let e
@@ -168,6 +173,7 @@ function build(part){
    // Compact only. Retain the exporter's ordering by component, which helps
    // both meshopt delta encoding and deflate's dictionary of repeated shapes.
    const [remap,count]=simplifier.compactMesh(ids)
+   const ts=tangent&&new Int8Array(4*count)
    const xyzw=new Int16Array(4*count),ns=new Int8Array(4*count),cs=new Uint8Array(4*count),st=new Int16Array(2*count)
    const min=[Infinity,Infinity,Infinity],max=min.map(()=>-Infinity)
    for(let i=0;i<remap.length;i++){
@@ -180,6 +186,7 @@ function build(part){
      xyzw[4*j+k]=val;ns[4*j+k]=normal[4*i+k]
     }
     for(let k=0;k<4;k++)cs[4*j+k]=colors[4*i+k]
+    if(ts)ts.set(tangent.subarray(4*i,4*i+4),4*j)
     if(uv)for(let k=0;k<2;k++){
      const u=uv[2*i+k]/texel(mat)
      if(!Number.isInteger(u)||Math.abs(u)>32767)throw Error('UV precision')
@@ -191,6 +198,7 @@ function build(part){
     orientProxy(ids,xyzw,ns)
    }
    const attributes={POSITION:access(xyzw,8,'VEC3',5122,{min,max}),NORMAL:access(ns,4,'VEC3',5120,{normalized:true}),COLOR_0:access(cs,4,'VEC4',5121,{normalized:true})}
+   if(ts)attributes.TANGENT=access(ts,4,'VEC4',5120,{normalized:true})
    if(uv)attributes.TEXCOORD_0=access(st,4,'VEC2',5122)
    const indices=count>=65535?access(ids,4,'SCALAR',5125):access(Uint16Array.from(ids),2,'SCALAR',5123)
    primitives.push({attributes,indices,material:material(mat)})

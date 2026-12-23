@@ -1,3 +1,4 @@
+import {statueMaps} from './statue.mjs'
 import {root} from './model.mjs'
 import * as T from 'three'
 import {execFileSync} from 'node:child_process'
@@ -23,8 +24,14 @@ function access(a,n,t,normalized=false,range={}){
 const field=Object.keys(sources)
 let tex={}
 for(let name of ['timber','wall','stone','statue',...field]){
- let baseColorTexture,metallicRoughnessTexture
- if(name!=='statue'){
+ let baseColorTexture,metallicRoughnessTexture,normalTexture
+ if(name==='statue'){
+  const maps=statueMaps.map(({name,mimeType,data})=>{
+   const source=scene.images.push({name,mimeType,bufferView:view(data),extras:{origin:'guanyin.glb'}})-1
+   return {index:scene.textures.push({source})-1}
+  })
+  ;[baseColorTexture,metallicRoughnessTexture,normalTexture]=maps
+ }else{
   const file=fs.readFileSync((field.includes(name)?'assets/field/':'assets/maps/')+name+'.jpg')
   const extras=sources[name]&&{adaptation:'Cropped and mapped to architectural geometry. Projection, local exposure adjustment and merging where applicable.',sources:sources[name].map(n=>credits[n])}
   if(name==='guanyin'||name==='juzu'){
@@ -50,14 +57,15 @@ for(let name of ['timber','wall','stone','statue',...field]){
    metallicRoughnessTexture={index:scene.textures.push({source:ref})-1}
   }
  }
- tex[name]=scene.materials.push({name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture,metallicRoughnessTexture,metallicFactor:0,roughnessFactor:metallicRoughnessTexture?1:.86}})-1
+ tex[name]=scene.materials.push({name,doubleSided:true,normalTexture,pbrMetallicRoughness:{baseColorTexture,metallicRoughnessTexture,metallicFactor:normalTexture?1:0,roughnessFactor:metallicRoughnessTexture?1:.86}})-1
 }
 let nv=0,ni=0
 root.updateMatrixWorld(true)
 const groups={}
 root.children.forEach(node=>node.traverseVisible(m=>{
  if(!m.isMesh)return
- let name=m.material.userData.tex||'statue',k=node.name+'-'+name
+ let name=m.material.userData.tex,k=node.name+'-'+name
+ if(tex[name]==null)throw Error('Unknown material on '+m.name)
  let g=groups[k]??={name,layer:node.name,objects:[],nv:0,ni:0}
  let a=m.geometry.attributes.position.count,b=m.geometry.index?.count??a
  g.nv+=a;nv+=a;g.ni+=b;ni+=b;g.objects.push(m)
@@ -122,7 +130,7 @@ for(let g of Object.values(groups)){
     col[vp*3+k]=[mat.color.r,mat.color.g,mat.color.b][k]
     col[vp*3+k]*=(c?c.array[c.itemSize*j+k]:1)*intensity*(statue?1:k===0?1:k===1?1-tint*.56:1-tint)
    }
-   const precision=photo&&g.name!=='tile'?8192:2048
+   const precision=statue?32768:photo&&g.name!=='tile'?8192:2048
    uv[vp*2]=Math.round(u*precision)/precision;uv[vp*2+1]=Math.round(v*precision)/precision
   }
  }
@@ -152,7 +160,7 @@ for(let layer of root.children){
    else if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
    else if(g.name==='facade')factor=.48+factor*.52
    else if(field.includes(g.name))factor=.67+factor*.33
-   if(g.name==='statue')factor=.42+factor*.58
+   if(g.name==='statue')factor=.79+factor*.21
    for(let k=0;k<3;k++){
     normal[base+k]=Math.round(norm[j*3+k]*127)
     colors[base+k]=Math.min(255,Math.round(col[j*3+k]*factor*255))
@@ -163,7 +171,14 @@ for(let layer of root.children){
   scene.accessors[normalAccessor].type='VEC3'
   scene.bufferViews[scene.accessors[normalAccessor].bufferView].byteStride=4
   const attr={POSITION:access(xyz,3,5126,false,{min:bounds.min.toArray(),max:bounds.max.toArray()}),NORMAL:normalAccessor,COLOR_0:access(colors,4,5121,true)}
-  if(g.name!=='statue')attr.TEXCOORD_0=access(uv.subarray(a*2,b*2),2,5126)
+  attr.TEXCOORD_0=access(uv.subarray(a*2,b*2),2,5126)
+  if(g.name==='statue'){
+   // The source has only a uniform scale and translation, so its tangent
+   // basis is already in the coordinate system of the pavilion.
+   const tangent=g.objects[0].geometry.attributes.tangent
+   if(tangent.count!==g.nv||!tangent.array.every(Number.isFinite))throw Error('Invalid sculpture tangent')
+   attr.TANGENT=access(Int8Array.from(tangent.array,v=>Math.round(127*v)),4,5120,true)
+  }
   const indices=ids.subarray(g.begin,g.begin+g.ni).map(i=>i-a)
   if(indices.some(i=>i>=g.nv))throw Error('index')
   const wide=g.nv>=65535

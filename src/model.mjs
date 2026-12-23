@@ -1,5 +1,6 @@
 import {entrance} from './doors.mjs'
 import {galleryRail} from './gallery.mjs'
+import {wellFloors} from './wells.mjs'
 import {infill,wall,couplets} from './facade.mjs'
 import {columns} from './columns.mjs'
 import {paintBrackets} from './joint-uv.mjs'
@@ -158,10 +159,13 @@ function setBracket(side,type,pos,x,y,z){
  let o=u.clone();o.position.set(x,y,z);side.add(o)
 }
 function wallFloor(k){
- let g=[hall,mezzanine,upper][k],scale=[1,.985,.937][k],X=10.115*scale,Z=7.13*scale,kind=['lower','deck','upper'][k]
+ let g=[hall,mezzanine,upper][k],X=[10.115,9.755,9.705][k],Z=[7.13,6.77,6.72][k],kind=['lower','deck','upper'][k]
  let f=[bottom,7.56,deck][k],top=cap[k],h=top-f,high=k===2
  faceSides(g,X,Z,(side,w,d,i)=>{
-  let axis=(i%2?zs:xs).map(x=>x*scale)
+  // The column lines of the inner bays continue vertically. Only the
+  // two outside bays retreat at each level (1932 survey, pp. 51–54).
+  const axis=(i%2?zs:xs).slice()
+  axis[0]=-w;axis[axis.length-1]=w
   const jump=[1.72,1.22,1.87][k],rise=[1.95,1.34,2.10][k],W=2*(w+jump)
   box(side,'wood',0,top+rise+.121,jump,W,.244,.29,.87)
   box(side,'dark',0,top+rise+.272,jump,W+.07,.061,.35)
@@ -173,7 +177,7 @@ function wallFloor(k){
   for(let j=1;j<axis.length;j++){
    let x=axis[j],ww=x-axis[j-1],mid=x-ww/2,last=j===axis.length-1
    const buried=k===0&&(i%2?!last:i===2&&(j===1||j===4))
-   pillar(side,x,0,f,top,k===0?.24:.224,false,buried)
+   pillar(side,x,0,f,top,k===2?(last?.26:.245):k===0?.24:.224,false,buried)
    setBracket(side,kind,last?'corner':'column',x,top,0)
    const outer=j===1||last
    if(k===1){
@@ -216,9 +220,9 @@ function wallFloor(k){
   box(side,'red',0,top+1.51,.96,w*2+2.1,.36,.387)
   for(let j=1;j<axis.length;j++){
    let x=axis[j]
-   pillar(side,x,0,f,top,.293,true)
+   pillar(side,x,0,f,top,[.2525,.26,.27][k],true)
    setBracket(side,'inner','column',x,top,0)
-   let len=[7.13,7.13*.985,7.13*.937][k]*(i%2?10.115/7.13:1)-d
+   const len=(i%2?X:Z)-d
    box(side,'wood',x,top+1.27,len/2,.345,.51,len+.44)
    if(k===1){
     let a=axis[j-1]
@@ -229,44 +233,24 @@ function wallFloor(k){
  })
 }
 for(let k=0;k<3;k++)wallFloor(k)
-function ring(g,X,Z,x,z,y,thick,mat){
- // Use separate floor strips so each flight emerges through an opening.
- let minZ=g===mezzanine?-4.43:-3.63,maxZ=g===mezzanine?-1.18:-.085
- function slab(a,b,c,d){if(b-a>.001&&d-c>.001)box(g,mat,(a+b)/2,y,(c+d)/2,b-a,thick,d-c,.89)}
- slab(-x,x,-Z,-z);slab(-x,x,z,Z);slab(x,X,-Z,Z)
- slab(-X,-8.80,-Z,Z);slab(-7.38,-x,-Z,Z)
- slab(-8.80,-7.38,-Z,minZ);slab(-8.80,-7.38,maxZ,Z)
- for(let x0 of [-8.83,-7.35])box(g,'dark',x0,y-.18,(minZ+maxZ)/2,.165,.26,maxZ-minZ+.4)
-}
-ring(mezzanine,10.07,7.12,5.94,3.29,7.37,.38,'wood')
-ring(gallery,11.32,8.45,5.86,3.24,10.878,.324,'wood')
-function railing(p,x0,x1,y,z,posts,small=false){
- let w=x1-x0,x=(x1+x0)/2,mat=small?'wood':'red'
- box(p,mat,x,y+.165,z,w,.174,.142)
- box(p,'dark',x,y+.236,z,w,.036,.164)
- box(p,mat,x,y+.921,z,w,.086,.125)
- box(p,'faded',x,y+.974,z,w,.031,.122)
- for(let j=0;j<posts;j++){
-  let xpos=x0+w*j/posts
-  if(j===0||small){
-   box(p,mat,xpos,y+.545,z,.142,1.09,.143)
-   cyl(p,'bronze',xpos,y+1.119,z,.1,.096,.067,8)
-   orb(p,'bronze',xpos,y+1.205,z,.066,.102,.066)
-  }else{
-   box(p,'faded',xpos,y+.57,z,.071,.7,.073)
-   box(p,'paint',xpos,y+.727,z,.162,.237,.115)
-   box(p,'bronze',xpos,y+.79,z+.064,.205,.075,.029)
-   cyl(p,'end',xpos,y+.544,z,.047,.13,.098,8)
-  }
- }
-}
+wellFloors({mezzanine,gallery,deck,box,group,mesh,T})
 galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T})
-for(let g of [gallery,mezzanine])faceSides(g,5.97,3.335,(side,w,d,i)=>railing(side,-w,w,g===gallery?deck:7.56,0,i%2?6:11,true))
-// Two flights along the western side of the well.
-for(let j=0;j<2;j++){
- let g=j?mezzanine:hall,lo=j?7.56:bottom,hi=j?deck:7.56,steps=j?15:27,z0=j?-4.52:4.4,z1=j?-.1:-4.4,x=-8.09
- for(let k=0;k<steps;k++)box(g,'wood',x,lo+(hi-lo)*(k+1)/steps-.074,z0+(z1-z0)*(k+.5)/steps,1.19,.144,.389)
- for(let s of [-1,1])beam(g,'dark',[x+.51*s,lo-.034,z0],[x+.51*s,hi-.21,z1],.219,.125)
+// Return stair in the west end bay. Two parallel flights share a
+// landing north of the mezzanine opening (survey fig. 25).
+for(const [g,x,lo,hi,steps,z0,z1] of [
+ [hall,-7.705,bottom,7.56,27,4.4,-4.43],
+ [mezzanine,-8.595,7.56,deck,15,-4.53,-.085]
+]){
+ const tread=(z1-z0)/steps,rise=(hi-lo)/steps
+ for(let k=0;k<steps;k++){
+  const y=lo+(k+1)*rise,z=z0+tread*(k+.5)
+  box(g,'wood',x,y-.042,z,.849,.084,Math.abs(tread)+.022)
+  box(g,'dark',x,y-.105,z+tread*.42,.805,.122,.044)
+ }
+ for(let sign of [-1,1]){
+  const edge=x+sign*.39
+  beam(g,'dark',[edge,lo-.03,z0],[edge,hi-.03,z1],.225,.092)
+ }
 }
 for(let s of [-1,1])for(let t of [-1,1]){
  let x=11.74*s,z=8.82*t
@@ -277,6 +261,8 @@ for(let s of [-1,1])for(let t of [-1,1]){
 roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,skirt,upper,palette})
 if(!process.env.STUDY){
  let {statue}=await import('./statue.mjs')
- const fig=statue(T);fig.position.set(0,.901,-.37);layers.statue.add(fig)
+ layers.statue.add(statue())
+ const {altar}=await import('./altar.mjs')
+ altar({T,g:layers.statue,group,box,mesh,palette})
 }
 export {root}
