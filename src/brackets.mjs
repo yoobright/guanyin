@@ -10,10 +10,9 @@ const levels = {
 
 export function bracket(T, kind, position, palette) {
   const group = new T.Group();
-  const corner = position === 'corner', middle = position === 'middle';
+  const corner = position === 'corner', middle = position === 'middle'||position === 'gableMiddle';
   const upper = kind === 'upper', lower = kind === 'lower', deck = kind === 'deck';
   group.name = kind + '_' + position;
-  if (lower && middle) return group;
   const {rise, reach, start, jumps} = levels[kind];
   const {wood, dark, faded, end, teal, bluegrey=teal} = palette;
   const h = rise * .692, b = deck ? .156 : .18, wind = h * .59;
@@ -195,13 +194,29 @@ export function bracket(T, kind, position, palette) {
     }
   }
 
-  if(skip) {
-    box(group,'蜀柱',0,skip*rise/2,0,.28,skip*rise,.25,wood);
-    box(group,'蜀柱脚',0,.038,0,.45,.076,.31,dark);
-    box(group,'柱首',0,skip*rise-.057,0,.37,.115,.31,faded);
+  // 梁思成《蓟县独乐寺观音阁山门考》原刊第 58、59 页。
+  // 下檐补间在柱头枋上雕成栱形，不出跳。正面直料已佚，
+  // 枋下留斗。山面有短直料，向上与柱头的慢栱相连。
+  if (lower && middle) {
+    const flank=position==='gableMiddle',first=course(1);
+    if (flank) box(group,'补间直料',0,.216,0,.179,.432,.175,wood);
+    bowl(group,0,first-.198,.03,.36,.198,.265,'core','x');
+    const names=['泥道栱','慢栱','令栱'];
+    for (let j=0;j<3;j++) {
+      const span=[1.16,flank?1.97:1.91,1.19][j], y=first+j*rise;
+      const t=rise*.62, depth=.137;
+      arm(group,names[j],.057,y,span,depth,wood,{t,endBlocks:false});
+      for (const sign of [-1,0,1])
+        bowl(group,sign*(span-.298)*.5,y+t,.043,.298,rise-t,.242,'edge','x');
+    }
+    return group;
   }
+
+  // At the upper eaves the lost upright is absent as recorded on page 69.
+  // The first projecting arm starts at the suspended intersecting dou.
   const rootW = (middle ? .418 : corner ? .542 : .494) * (deck?.94:1);
-  bowl(group,0,skip*rise,0,rootW,start,rootW,'root','cross');
+  if (middle&&upper) bowl(group,0,skip*rise,0,.354,start,.344,'core','cross');
+  else bowl(group,0,skip*rise,0,rootW,start,rootW,'root','cross');
 
   // Normal to the wall, or the corresponding 45-degree route to the hip purlin.
   function cantilever(frame, diagonal=false) {

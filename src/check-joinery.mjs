@@ -40,6 +40,45 @@ for(const prop of props){
 }
 console.log(posts.length,'column heads,',bases.length,'column bases and',props.length,'corner struts checked')
 
+// Check the bay sequence and distinguish the short surviving uprights
+// on the gables from the suspended dou on the long elevations.
+const named=(layer,key)=>layer.getObjectsByProperty('name',key)
+const hall=root.getObjectByName('hall'),upper=root.getObjectByName('upper')
+const front=named(hall,'lower_middle'),flank=named(hall,'lower_gableMiddle')
+assert.equal(front.length,6)
+assert.equal(flank.length,4)
+for(const o of [...front,...flank]){
+ assert.equal(named(o,'补间直料').length,Number(flank.includes(o)))
+ for(const key of ['泥道栱','慢栱','令栱','交互斗'])assert.equal(named(o,key).length,1,key)
+ assert.equal(named(o,'散斗').length,9)
+ assert.equal(named(o,'华栱').length,0)
+ assert(Math.abs(o.position.x)<(flank.includes(o)?2:5),'梢间不设补间铺作')
+}
+assert.equal(named(upper,'upper_middle').length,10)
+for(const o of named(upper,'upper_middle'))assert.equal(named(o,'蜀柱').length,0)
+for(const o of [hall,upper,root.getObjectByName('mezzanine')])assert.equal(named(o,'栱眼壁').length,18)
+for(const [key,n] of Object.entries({东联:1,西联:1,内开隔扇:12,镂空横披:12,绦环板:96,裙板:32,平座望柱:8,回纹栏板:62,挑台承木:3})){
+ assert.equal(named(root,key).length,n,key)
+}
+// Every open end of a moulding must match its neighbour in world space,
+// including the diagonal cuts where the four elevations turn the corner.
+const seams=new Map()
+for(const part of named(root,'下檐收边')){
+ const positions=part.geometry.attributes.position
+ for(const start of [0,4]){
+  const end=[]
+  for(let j=start;j<start+4;j++){
+   const p=new T.Vector3().fromBufferAttribute(positions,j).applyMatrix4(part.matrixWorld)
+   end.push(p.toArray().map(v=>Math.round(v*10000)).join(','))
+  }
+  const key=end.sort().join('/')
+  seams.set(key,1+(seams.get(key)||0))
+ }
+}
+assert(seams.size>0)
+for(const [end,n] of seams)assert.equal(n,2,'下檐收边错位 '+end)
+console.log('Bay layout, infill panels, door leaves, balcony and roof mouldings checked')
+
 // The four riders on the gable rakes are separate from the figures on
 // the eight eaves. Check the tails at the upper struts in world space.
 const figures=[],riders=[],ends=[]

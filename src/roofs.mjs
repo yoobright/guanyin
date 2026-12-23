@@ -1,3 +1,4 @@
+import {curb} from './facade.mjs'
 import {dragonEnd,panels,pavilion} from './ridge.mjs'
 import {ornaments,rakeRider} from './ornaments.mjs'
 // The four sloping aprons meet along straight plan diagonals. At the upper
@@ -230,9 +231,7 @@ export function roofs({T,group,box,cyl,mesh,orb,beam,lathe,faceSides,rand,roof,s
    }
    ornaments(side,hp,high,i)
    for(let t of [.305,1.056])bell(side,...hp(t,-.493))
-   if(!high){
-    for(let [m,dy,h,dep] of [['ridge',.117,.285,.329],['edge',.255,.071,.374],['ridge',.397,.265,.29],['edge',.563,.081,.312]])box(side,m,0,Y+rise(L)+dy,-L,2*width(L)+.295,h,dep)
-   }
+   if(!high)curb(side,width(L),L,Y+rise(L)-.166)
   })
   if(high){
    let top=Y+rise(Z),A=X-L,B=Z-L,base=Y+rise(L)

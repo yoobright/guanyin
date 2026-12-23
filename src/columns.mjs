@@ -36,7 +36,7 @@ export function columns({T,mesh,palette,bottom}){
           .004*sin(a*4+id+t*.6)+.002*sin(a*7+t*3+id)
         const R=r*width*(1+irregular)
         p.push(S*R,dy,C*R)
-        const head=kind==='outer'?.007+.015*hash(72):.104+.06*hash(72)
+        const head=kind==='outer'?(y<10?.061:.018)+.012*hash(72):.104+.06*hash(72)
         uv.push(off+u*flip,head+(.991-head)*(1-t)+.004*sin(a*2+id)+.001*sin(a*5+t))
         const patina=foot?(.85+.15*worn):(.94+.085*worn)
         const shade=fade*level*patina
@@ -101,12 +101,12 @@ export function columns({T,mesh,palette,bottom}){
         [h-.096,.90,.76],[h-.071,1.03,.87],[h,1.03,.74]]
       return turn(g,x,low,z,r,rows,16,'strut')
     }
-    const roll=Math.min(r*1.12,h*.145)
+    const squat=!inner&&low<2,roll=Math.min(r*(squat?.72:1.12),h*.145)
     const rows=[[0,.96,.65],[.012,1,.74],[.042,1.008,.85],[.112,1.011,.94],
       [.19*h,1.009],[.44*h,1],[.69*h,.984],[h-roll*1.12,.967],
       [h-roll,.965,.88],[h-roll+.007,.956,.74],[h-roll+.015,.959,.94],
-      [h-roll*.65,.938],[h-roll*.376,.886],[h-roll*.18,.808,.91],[h-.012,.745,.83],
-      [h+.008,.735,.72]]
+      [h-roll*.65,.943],[h-roll*.376,squat?.924:.886],[h-roll*.18,squat?.898:.808,.91],
+      [h-.012,squat?.852:.745,.83],[h+.008,squat?.837:.735,.72]]
     return turn(g,x,low,z,r,rows,inner?16:24,inner?'inner':'outer')
   }
   return {foot,pillar}

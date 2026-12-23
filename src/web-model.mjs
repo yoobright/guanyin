@@ -22,7 +22,7 @@ function attr(index,Type){
 const levels={
  guanyin:['boards',.52,.004],pumen:['boards',1,0],juzu:['boards',1,0],
  hip:['ornaments',1,0],ceramics:['ornaments',.23,.042],statue:['statue',.22,.019],
- column:['wood',.34,.004],joint:['wood',.62,.007]
+ facade:['wood',1,0],column:['wood',.34,.004],joint:['wood',.62,.007]
 }
 function thumbnail(image,size){
  const {width:w,height:h,data:src}=jpeg.decode(image,{useTArray:true})
@@ -123,7 +123,7 @@ function build(part){
    const image={...source.images[source.textures[map.index].source]}
    let pixels=data(image.bufferView)
    if(overview&&levels[src.name]){
-    const size={joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
+    const size={facade:512,joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
     pixels=thumbnail(pixels,size)
    }
    image.bufferView=gl.bufferViews.push(append(pixels))-1

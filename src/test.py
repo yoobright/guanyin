@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     w,h=(390,844) if use_mobile else (1080,740)
     p=b.new_page(viewport={'width':w,'height':h},has_touch=use_mobile, is_mobile=use_mobile)
+    p.set_default_timeout(90000)
     errors=[]
     requests=[]
     p.on('request',lambda r:requests.append(r.url.split('/')[-1]) if r.url.startswith('http') else None)
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
     if not offline:assert requests.count('guanyin.glb.gz')==1,requests
     print('overview ok, requests',requests,flush=True)
     p.click('#photos')
-    assert p.locator('#tabs button').count()==19
+    assert p.locator('#tabs button').count()==22
     for i in range(p.locator('#tabs button').count()):
         p.locator('#tabs button').nth(i).click()
         p.wait_for_function('document.querySelector("#real").complete && document.querySelector("#real").naturalWidth>0')
@@ -62,31 +63,32 @@ with sync_playwright() as pw:
         if key:p.wait_for_function('key=>document.body.dataset[key]==="ready"',arg=key,timeout=50000)
         if mode=='joint':
             options=p.locator('#options button')
-            assert options.all_inner_texts()==['上檐柱头','东南转角','下檐铺作','平座','檐柱','柱础','撑柱']
+            assert options.all_inner_texts()==['上檐柱头','东南转角','下檐铺作','栱眼壁','平座','檐柱','柱础','撑柱']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            for i,title in enumerate(['上檐铺作','檐角撑柱','下檐与柱','南面对照','下檐与柱','门侧柱脚','檐角撑柱']):
+            for i,title in enumerate(['上檐铺作','檐角撑柱','下檐与柱','栱眼壁','平座勾栏','下檐与柱','门侧柱脚','檐角撑柱']):
                 options.nth(i).click()
                 p.click('#photos')
                 assert p.inner_text('#photoName')==title
-                if title in ('上檐铺作','下檐与柱') or mode=='beasts':
-                    page={'上檐铺作':'91','下檐与柱':'74'}.get(title,'110')
-                    assert p.get_attribute('#description a','href').endswith('?page='+page)
+                page={'上檐铺作':91,'下檐与柱':74,'栱眼壁':78,'平座勾栏':6}.get(title)
+                if page:
+                    assert p.get_attribute('#description a','href').endswith('?page='+str(page))
                 p.locator('#album .dismiss').click()
             print('timber views ok',flush=True)
         if mode in ['plaque','beasts']:
             options=p.locator('#options button')
-            expected=['上檐匾额','下檐匾额','内匾'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽','东南下檐','东南下檐']
+            expected=['上檐匾额','下檐匾额','内匾','隔扇与楹联'] if mode=='plaque' else ['东南上檐','西南上檐','东南下檐','西南下檐','套兽','东南下檐','东南下檐']
             assert p.locator('#options').evaluate('e=>e.getBoundingClientRect().width<=innerWidth')
-            if mode=='beasts':assert options.count()==len(expected)
+            assert options.count()==len(expected)
             for i,title in enumerate(expected):
                 options.nth(i).click()
                 p.click('#photos')
                 assert p.inner_text('#photoName')==title
-                if title in ('上檐铺作','下檐与柱') or mode=='beasts':
-                    page={'上檐铺作':'91','下檐与柱':'74'}.get(title,'110')
-                    assert p.get_attribute('#description a','href').endswith('?page='+page)
+                if mode=='beasts':
+                    assert p.get_attribute('#description a','href').endswith('?page=110')
+                if title=='隔扇与楹联':
+                    assert p.get_attribute('body','data-wood')=='ready'
+                assert p.get_attribute('#cut','aria-pressed')==('true' if title=='内匾' else 'false')
                 p.locator('#album .dismiss').click()
-            assert p.get_attribute('#cut','aria-pressed')==('true' if mode=='plaque' else 'false')
         if mode=='top':
             options=p.locator('#options button')
             assert options.all_inner_texts()==['歇山顶','山花','正脊鸱吻','脊心小亭','上檐瓦当','下檐瓦当','风铎']

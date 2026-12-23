@@ -5,12 +5,20 @@ import {gunzipSync} from 'node:zlib'
 import validator from 'gltf-validator'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {jointRects,atlasSize} from './joint-uv.mjs'
+import {panels,width,height} from './facade-atlas.mjs'
 
+const wallFields=Object.values(panels)
+const galleryFields=[
+ ...Array.from({length:4},(_,i)=>[i*256,0,256,64]),
+ ...Array.from({length:4},(_,i)=>[i*64,64,64,128]),
+ [256,64,64,80],[320,64,64,80],[256,144,128,48],[0,192,384,64],
+ ...Array.from({length:4},(_,i)=>[384,64+i*48,640,48])
+]
 const ext='EXT_meshopt_compression'
-const details={wood:['column','joint'],statue:['statue'],boards:['guanyin','juzu','pumen'],ornaments:['ceramics','hip']}
+const details={wood:['column','joint','facade'],statue:['statue'],boards:['guanyin','juzu','pumen'],ornaments:['ceramics','hip']}
 const layers={
  crest:['roof'],tile:['roof','skirt'],guanyin:['upper'],juzu:['hall'],pumen:['hall'],ceramics:['roof','skirt'],hip:['roof','skirt'],wadang:['roof','skirt'],
- column:['hall','mezzanine','upper'],joint:['hall','mezzanine','upper']
+ facade:['hall','skirt','mezzanine','upper'],gallery:['gallery'],column:['hall','mezzanine','upper'],joint:['hall','mezzanine','upper']
 }
 const credits=fs.readFileSync('assets/field/sources.tsv','utf8').trim().split(/\r?\n/).slice(1).map(row=>{
  const [,title,,,author,license,licenseURL,url]=row.split('\t')
@@ -27,6 +35,8 @@ function checkAtlas(name,indices,uv,scale,overview=false){
  const cells=new Uint8Array(uv.length/2)
  for(let i=0;i<cells.length;i++){
   const u=uv[2*i]*scale,v=uv[2*i+1]*scale
+  if(name==='facade')cells[i]=rectAt(wallFields,u*width,v*height)
+  if(name==='gallery')cells[i]=rectAt(galleryFields,u*1024,v*256)
   if(name==='joint')cells[i]=rectAt(joinery,u*atlasSize,v*atlasSize)
   if(name==='hip')cells[i]=v<.375?0:v<.5?1:v<.625?2:3
   if(name==='wadang')cells[i]=Math.floor(3*u)
@@ -93,7 +103,7 @@ async function read(file){
   if(!tex){assert(!layers[name],key+' missing field texture');continue}
   assert(p.attributes.TEXCOORD_0!=null&&!(tex.texCoord??0),key+' missing UVs')
   const fired=name==='ceramics'||name==='crest'
-  if(!file.endsWith('.gz')&&(fired||['wadang','joint','hip'].includes(name))){
+  if(!file.endsWith('.gz')&&(fired||['wadang','joint','hip','facade','gallery'].includes(name))){
    const array=(id,Type)=>{
     const bytes=data(gl.bufferViews[gl.accessors[id].bufferView])
     return new Type(bytes.buffer,bytes.byteOffset,bytes.length/Type.BYTES_PER_ELEMENT)
@@ -188,7 +198,7 @@ for(const part of ['guanyin',...Object.keys(details)]){
   assert.equal(ids.stride,idx.componentType===5125?4:2)
   const values=ids.stride===4?new Uint32Array(ids.raw.buffer):new Uint16Array(ids.raw.buffer)
   for(let j=0;j<values.length;j++)if(values[j]>=pos.count)throw Error(key+' index out of range at '+j)
-  if(['ceramics','wadang','joint','hip'].includes(name)){
+  if(['ceramics','wadang','joint','hip','facade','gallery'].includes(name)){
    const tex=gl.materials[p.material].pbrMetallicRoughness.baseColorTexture
    const uv=new Int16Array(decoded[p.attributes.TEXCOORD_0].raw.buffer)
    checkAtlas(name,values,uv,tex.extensions.KHR_texture_transform.scale[0],overview)

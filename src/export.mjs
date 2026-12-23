@@ -9,7 +9,7 @@ const credits=Object.fromEntries(sourceRows.map(row=>{
  const [id,title,,,author,license,licenseURL,url]=row.split('\t')
  return [id.slice(4),{title,author,license,licenseURL,url}]
 }))
-const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2,10,15],hip:[8],wadang:[9],joint:[9,1,8],crest:[8,14],tile:[4,14],column:[14,8]}
+const sources={guanyin:[9],juzu:[8,15],pumen:[1],ceramics:[14,8,2,10,15],hip:[8],wadang:[9],joint:[9,1,8],crest:[8,14],tile:[4,14],column:[14,8],facade:[8,14,15],gallery:[8,14]}
 scene.asset.copyright='Photographic textures © EditQ, ScareCriterion12, Patrick20242023, Xin, Hat600. CC BY-SA 4.0 and CC BY 4.0. See image extras.'
 let len=0,bytes=[]
 function view(array,target){
@@ -35,6 +35,8 @@ for(let name of ['timber','wall','stone','statue',...field]){
    extras.adaptation='Photographic pigment sampled on a continuous clay shell, with moulded relief and mineral wear.'
    extras.study='https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110'
   }
+  if(name==='facade')extras.adaptation='Infill paintings, lower roof mouldings, ageing masonry, lintels and paired calligraphy boards rectified from the southern elevation and oblique views.'
+  if(name==='gallery')extras.adaptation='Main railing panels, painted balusters and edge beams sampled on the south elevation.'
   if(name==='joint')extras.adaptation='Rectified photographs of upper, lower and interior bracket faces. Fine grain from timber below the inner plaque and flaking paint from the doorway rail above.'
   if(name==='crest')extras.adaptation='Paired ridge finials and frieze taken from the south elevation. Profile checked against the 1932 survey, fig. 53.'
   if(name==='tile')extras.adaptation='Eight rectified segments of roof tiles with reconstructed overlaps.'
@@ -147,6 +149,7 @@ for(let layer of root.children){
    let factor=ao[j]/255
    if(g.name==='ceramics')factor=.32+factor*.68
    else if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
+   else if(g.name==='facade')factor=.48+factor*.52
    else if(field.includes(g.name))factor=.67+factor*.33
    if(g.name==='statue')factor=.42+factor*.58
    for(let k=0;k<3;k++){

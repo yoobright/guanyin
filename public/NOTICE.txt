@@ -12,13 +12,20 @@ hip.jpg 取自 ScareCriterion12 的照片。crest.jpg 取自 ScareCriterion12 �
 鸱吻与脊心按实拍轮廓分区投影，正脊花板经透视及亮度校正。瓦垄提取八条纹理并补入搭接缝。正脊背面与遮挡处按可见一面推拟。
 角兽以多角度实拍取色，按连续曲面展开贴图。陶坯的起伏和釉色分别处理。鳞片、甲衣及背腹遮挡处依近照推拟。垂脊灰缝和花饰按照片取样重建。
 ceramics-surface.jpg、crest-surface.jpg 与各自的颜色贴图采用相同的摄影来源，按 CC BY-SA 4.0 发布。红通道记录相对起伏，绿通道记录粗糙度。陶面细粒取自 crest.jpg 的灰浆局部。
+facade.jpg 取自 ScareCriterion12 与 Patrick20242023 的南面照片及 EditQ 的斜拍照片，按 CC BY-SA 4.0 发布。按开间校正栱眼壁、阑额、柱头枋、下檐收边、粉带、朱墙与砖脚。两幅楹联保留 EditQ 原照中的笔迹。木材细纹取自同一建筑的阑额。
+gallery.jpg 取自 ScareCriterion12 和 Patrick20242023 的南面照片，按 CC BY-SA 4.0 发布。分别校正回纹栏板、束腰栏柱、望柱顶帽、扶手与边梁。
+实景图版 68、98 为 ScareCriterion12《独乐寺观音阁2020.jpg》局部，75 为 EditQ《独乐观音阁.jpg》局部。三幅裁切图均按 CC BY-SA 4.0 发布。
+横披和隔扇参考 EditQ《Avalokitesvara Pavilion 2.jpg》及南面实拍。门板复用相邻柱身旧漆，西次间遮挡部分、门扇背面和侧后立面的装饰依可见部分推拟。
 column.jpg 取自 Patrick20242023 和 ScareCriterion12 的两张南面原照，按 CC BY-SA 4.0 发布。
 柱身取四条旧漆样本，减弱受光差异，错位拼接并补入程序木纹与细裂。剥蚀位置为展示性推拟。
 joint.jpg 取自 Patrick20242023 的上檐近照、ScareCriterion12 的下檐照片和 EditQ 的内槽照片。组合改编后的贴图按 CC BY-SA 4.0 发布。
 斗栱、卷头和枋面分成 25 个贴图区，端面、侧面和底面分别映射。调整透视和明暗，以内匾下梁面、门楣旧漆提取木理和剥蚀细节。同类构件复用取样。
 
 形制与纹样参照以下测绘与近照。仅用于辨识形态、配色与表面细节，未收录这些图像。
-梁思成《蓟县独乐寺观音阁山门考》，《中国营造学社汇刊》1932 年第 3 卷第 2 期，图 28、43、53
+梁思成《蓟县独乐寺观音阁山门考》，《中国营造学社汇刊》1932 年第 3 卷第 2 期，第 58、59、69 页及图 28、43、53
+https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=78
+https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=80
+https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=94
 https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110
 好人老乔《蓟州印象 独乐寺·白塔》 · 檐端武士与兽列
 https://www.meipian.cn/5nkecktd

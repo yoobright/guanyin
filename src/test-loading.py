@@ -78,6 +78,7 @@ with sync_playwright() as pw:
     page.click('[data-mode=joint]')
     page.wait_for_selector('body[data-wood=ready]')
     page.wait_for_function('uploads.some(([w,h])=>w===2048 && h===2048)')
+    page.wait_for_function('uploads.some(([w,h])=>w===1536 && h===1024)')
     assert loads[start:].count('wood.glb.gz')==1,loads
     print('WebGL texture uploads',page.evaluate('uploads'),flush=True)
     assert not errors,errors

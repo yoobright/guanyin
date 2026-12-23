@@ -1,3 +1,6 @@
+import {entrance} from './doors.mjs'
+import {galleryRail} from './gallery.mjs'
+import {infill,wall,couplets} from './facade.mjs'
 import {columns} from './columns.mjs'
 import {paintBrackets} from './joint-uv.mjs'
 import * as T from 'three'
@@ -48,10 +51,6 @@ function beam(g,m,a,b,h,d=h,round=false){
  }
  return o
 }
-function frame(g,m,x,y,z,w,h,b,d){
- for(let s of [-1,1]){
- box(g,m,x+s*(w-b)/2,y,z,b,h,d);box(g,m,x,y+s*(h-b)/2,z,w-2*b,b,d)
- }}
 function lathe(g,m,x,y,z,pts,n=16){
  return mesh(g,m,new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),n),x,y,z)
 }
@@ -104,53 +103,7 @@ function steps(x,z,angle,w,front=true){
 steps(0,18.03,0,5.66);steps(0,-10.34,pi,4.22,false)
 for(let s of [-1,1])steps(8.18*s,11.63,s*pi/2,1.78)
 const {foot,pillar}=columns({T,mesh,palette,bottom})
-function lattice(g,x,y,w,h,z,step){
- let pane=group(g,x,y,z)
- frame(pane,'faded',0,0,0,w,h,.035,.035)
- for(let sign of [-1,1])for(let k=-Math.floor((w+h)/2/step);k<=Math.floor((w+h)/2/step);k++){
-  let c=k*step,x0=Math.max(-w/2,-h/2-c),x1=Math.min(w/2,h/2-c)
-  if(x1-x0<.02)continue
-  let o=box(pane,'paint',(x0+x1)/2,sign*((x0+x1)/2+c),sign*.009,(x1-x0)*1.4142,.029,.026)
-  o.rotation.z=sign*pi/4
- }
-}
-function doors(g,w,h,isHigh,open){
- let gap=.185,W=w-2*gap,leaf=W/4
-
- for(let s of [-1,1])box(g,'wood',s*(W/2-.06),h/2,0,.12,h,.3)
- let trans=isHigh?0:.69,H=h-trans-.18
- box(g,'wood',0,h-.083,0,W,.166,.31)
- box(g,'dark',0,.075,0,W,.15,.38)
- if(!isHigh){
-  let tw=(W-.3)/3
-  box(g,'wood',0,H+.025,0,W,.12,.27)
-  for(let i=-1;i<=1;i++){
-   let y=H+trans/2+.034
-   frame(g,'red',tw*i,y,0,tw,trans-.04,.085,.156)
-   lattice(g,tw*i,y,tw-.17,trans-.20,0,.156)
-  }
- }
- for(let i=0;i<4;i++){
- let j=group(g,(i-1.5)*leaf,.125,.038)
- if(open&&(i===1||i===2)){
-  let sign=i===1?-1:1
-  j.position.x=sign*(W/2-.15)
-  j.position.z=-leaf/2-.09
-  j.rotation.y=sign*pi/2
- }
- let a=leaf-.024,b=H-.14,mid=b*(isHigh?.25:.42)
- frame(j,'red',0,b/2,0,a,b,.095,.12)
- box(j,'red',0,mid/2,-.019,a-.18,mid,.064)
- frame(j,'paint',0,mid/2,.018,a-.2,mid-.17,.051,.043)
- box(j,'red',0,mid,0,a-.16,.095,.121)
- let th=b-.32-mid
- frame(j,'wood',0,mid+th/2+.047,.014,a-.18,th,.041,.074)
- lattice(j,0,mid+th/2+.047,a-.245,th-.08,.024,isHigh?.14:.148)
- box(j,'red',0,b-.16,0,a-.17,.17,.084)
- box(j,'faded',0,b-.222,.047,a-.18,.022,.01)
- if(i===1||i===2)orb(j,'bronze',i===1?a/2-.08:-a/2+.08,mid-.055,.085,.052,.072,.03)
- }
-}
+const doors=entrance({T,palette,mesh,group,box})
 const bcache={}
 function setBracket(side,type,pos,x,y,z){
  let key=type+pos
@@ -163,57 +116,28 @@ function wallFloor(k){
  faceSides(g,X,Z,(side,w,d,i)=>{
   let axis=(i%2?zs:xs).map(x=>x*scale)
   const jump=[1.72,1.22,1.87][k],rise=[1.95,1.34,2.10][k],W=2*(w+jump)
-  box(side,'wood',0,top-.23,-.022,w*2,.43,.35,.89)
-  box(side,'dark',0,top-.013,-.027,w*2+.18,.033,.348)
   box(side,'wood',0,top+rise+.121,jump,W,.244,.29,.87)
   box(side,'dark',0,top+rise+.272,jump,W+.07,.061,.35)
   if(k!==1)cyl(side,'paint',0,top+rise+.394,jump,.13,W+.16,.13,12).rotation.z=pi/2
   const reach=[.86,.81,.935][k]
   box(side,'wood',0,top+[1.74,1.17,1.86][k],reach,2*(w+reach),k===1?.19:.24,.17)
-  box(side,'dark',0,top+rise/2,-.184,w*2,rise+.18,.17,.8)
-  for(let l=k===1?0:1;l<3;l++){
-   box(side,l===1?'dark':'wood',0,top+.68+l*.322,0,w*2+.15,.31,.307)
-  }
-  if(k!==1)box(side,'dark',0,top+1.811,0,w*2+.34,.655,.358)
+  // Set the recessed backing behind the painted registers.
+  box(side,'dark',0,top+rise/2,-.229,w*2-.41,rise,.074,.89)
   for(let j=1;j<axis.length;j++){
    let x=axis[j],ww=x-axis[j-1],mid=x-ww/2,last=j===axis.length-1
    pillar(side,x,0,f,top,k===0?.24:.224)
    setBracket(side,kind,last?'corner':'column',x,top,0)
-   if(k===1||k===2&&j>1&&!last)setBracket(side,kind,'middle',mid,top,0)
+   if(k===1||j>1&&!last)setBracket(side,kind,k===0&&i%2?'gableMiddle':'middle',mid,top,0)
    let bay=group(side,mid,f,0)
    let door=i===0&&j>=2&&j<=4 || i===2&&j===3
    if(door&&k!==1)doors(bay,ww,h-.424,high,i===0)
-   else{
-    box(bay,k===1?'mural':'terra',0,(h-.24)/2,-.04,ww-.225,h-.24,.37,.45)
-    if(k!==1){
-     box(bay,'cream',0,h-.592,.154,ww-.39,.278,.034,.48)
-     if(k===0)for(let r=0;r<5;r++){
-      let n=r%2?7:8
-      for(let t=0;t<n;t++)box(bay,'brick',(t-(n-1)/2)*(ww-.346)/n,.056+r*.112,.134,(ww-.36)/n-.009,.104,.07)
-     }
-    }
-   }
-   // Polychrome infill, with a small central reserve and stepped edges.
-   let xw=ww-.37,fill=group(side,0,0,-.175)
-   box(fill,k===1?'mural':'cream',mid,top+.367,.016,xw,.69,.25,.47)
-   box(fill,'paint',mid,top+.24,.147,xw-.31,.384,.032)
-   box(fill,'mural',mid,top+.217,.166,xw-.49,.256,.025)
-   for(let t of [-1,1]){
-    box(fill,'bluegrey',mid+t*xw*.30,top+.352,.189,xw*.25,.048,.022)
-    orb(fill,'teal',mid+t*xw*.21,top+.312,.18,.096,.074,.025)
-   }
-   if(k===0){
-    orb(fill,'paint',mid,top+.305,.198,.328,.178,.026)
-    orb(fill,'cream',mid,top+.305,.214,.222,.115,.024)
-    orb(fill,'bluegrey',mid,top+.309,.236,.12,.072,.021)
-   }
+   else if(k===1)box(bay,'mural',0,(h-.424)/2,-.04,ww-.225,h-.424,.37,.45)
+   else wall(bay,k,ww,h,i,j)
+   infill(side,k,i,j,mid,ww,top,door)
   }
   if(i===0&&k!==1){
    plaque(side,high?'guanyin':'juzu',{box,beam,orb,cyl})
-   if(!high)for(let s of [-1,1]){
-    box(side,'ink',s*2.375,2.984,.294,.342,3.32,.089)
-    frame(side,'bronze',s*2.375,2.984,.34,.321,3.232,.014,.01)
-   }
+   if(!high)couplets(side)
   }
  })
  // 10 inner posts encircle the full-height central well.
@@ -284,21 +208,7 @@ function railing(p,x0,x1,y,z,posts,small=false){
   }
  }
 }
-faceSides(gallery,11.32,8.45,(side,w,d,i)=>{
- function edge(a,b,z){
-  for(let [y,h,depth,mat] of [[10.703,.245,.247,'red'],[10.865,.104,.261,'teal'],[10.957,.084,.345,'faded'],[11.018,.042,.383,'dark']])box(side,mat,(a+b)/2,y,z,b-a,h,depth)
-  railing(side,a,b,deck,z,Math.round((b-a)/1.03))
- }
- if(i===0){
-  box(side,'wood',0,10.86,.285,4.96,.36,.71)
-  edge(-w,-2.4,0);edge(-2.4,2.4,.65);edge(2.4,w,0)
-  for(let s of [-1,1]){
-   box(side,'red',s*2.4,10.79,.324,.2,.37,.68)
-   box(side,'red',s*2.4,deck+.936,.324,.116,.106,.679)
-   box(side,'red',s*2.4,deck+.49,s>0?.65:0,.162,1.09,.155)
-  }
- }else edge(-w,w,0)
-})
+galleryRail({gallery,deck,faceSides,box,beam,group,mesh,T})
 for(let g of [gallery,mezzanine])faceSides(g,5.97,3.335,(side,w,d,i)=>railing(side,-w,w,g===gallery?deck:7.56,0,i%2?6:11,true))
 // Two flights along the western side of the well.
 for(let j=0;j<2;j++){
