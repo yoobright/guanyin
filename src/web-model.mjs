@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import jpeg from 'jpeg-js'
+import {Triangle,Vector3} from 'three'
 import {MeshoptEncoder as encoder,MeshoptSimplifier as simplifier} from 'meshoptimizer'
 
 await Promise.all([encoder.ready,simplifier.ready])
@@ -60,6 +61,49 @@ function restoreUVs(ids,uv){
  }
  throw Error('Unresolved degenerate texture coordinates')
 }
+// A collapsed thin feature can leave two triangles with identical
+// positions and opposite winding, even across different UV charts.
+// No continuous normal can face both ways. Remove these internal pairs.
+function removePairs(ids,pos){
+ const seen=new Map(),skip=new Set()
+ for(let i=0;i<ids.length;i+=3){
+  const key=Array.from(ids.subarray(i,i+3),j=>pos.subarray(3*j,3*j+3).join(',')).sort().join('/')
+  if(seen.has(key)){skip.add(i);skip.add(seen.get(key))}
+  else seen.set(key,i)
+ }
+ return ids.filter((_,i)=>!skip.has(i-i%3))
+}
+// Share the normal at a position even across texture islands. First move
+// offending corners towards the local hemisphere, then resolve the few
+// conflicts at sharp folds by constraining the interpolated face centre.
+function orientProxy(ids,position,normal){
+ const shared=new Map(),points=[],vectors=[],faces=[]
+ for(let i=0;i<position.length;i+=4){
+  const p=new Vector3().fromArray(position,i),key=p.toArray().join('/')
+  if(!shared.has(key))shared.set(key,new Vector3().fromArray(normal,i).normalize())
+  points.push(p)
+  vectors.push(shared.get(key))
+ }
+ for(let i=0;i<ids.length;i+=3){
+  const a=ids[i],b=ids[i+1],c=ids[i+2]
+  const n=Triangle.getNormal(points[a],points[b],points[c],new Vector3())
+  faces.push([n,vectors[a],vectors[b],vectors[c]])
+ }
+ for(let pass=0;pass<64;pass++){
+  let changed=false
+  for(const [n,a,b,c] of faces){
+   const sum=n.dot(a)+n.dot(b)+n.dot(c)
+   if(pass>=16&&sum>.06)continue
+   for(const v of [a,b,c]){
+    const d=pass<16?.07-v.dot(n):.56*(.08-sum)
+    if(d>0){v.addScaledVector(n,d).normalize();changed=true}
+   }
+  }
+  if(!changed)break
+ }
+ for(let i=0;i<vectors.length;i++)for(let j=0;j<3;j++)
+  normal[4*i+j]=Math.round(127*vectors[i].getComponent(j))
+}
 function build(part){
  const overview=part==='guanyin'
  const gl={asset:source.asset,scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{},{}],images:[],textures:[]}
@@ -73,16 +117,18 @@ function build(part){
  function material(src){
   if(materials.has(src.name))return materials.get(src.name)
   const o=structuredClone(src),m=o.pbrMetallicRoughness.baseColorTexture
-  if(m){
-   const image={...source.images[source.textures[m.index].source]}
+  const mat=o.pbrMetallicRoughness
+  if(overview&&levels[src.name])delete mat.metallicRoughnessTexture
+  for(const map of [m,mat.metallicRoughnessTexture])if(map){
+   const image={...source.images[source.textures[map.index].source]}
    let pixels=data(image.bufferView)
    if(overview&&levels[src.name]){
     const size={joint:512,column:512,guanyin:680,juzu:640,pumen:535,ceramics:384}[src.name]||256
     pixels=thumbnail(pixels,size)
    }
    image.bufferView=gl.bufferViews.push(append(pixels))-1
-   m.index=gl.textures.push({source:gl.images.push(image)-1})-1
-   m.extensions={KHR_texture_transform:{scale:[texel(src),texel(src)]}}
+   map.index=gl.textures.push({source:gl.images.push(image)-1})-1
+   map.extensions={KHR_texture_transform:{scale:[texel(src),texel(src)]}}
   }
   const index=gl.materials.push(o)-1
   materials.set(src.name,index)
@@ -110,8 +156,13 @@ function build(part){
    const uv=p.attributes.TEXCOORD_0==null?null:attr(p.attributes.TEXCOORD_0,Float32Array)
    const colors=attr(p.attributes.COLOR_0,Uint8Array)
    if(overview&&lod&&lod[1]<1){
+    const target=Math.floor(ids.length*lod[1]/3)*3
     let e
-    ;[ids,e]=simplifier.simplify(ids,pos,3,Math.floor(ids.length*lod[1]/3)*3,lod[2],mat.name==='ceramics'?['ErrorAbsolute','Prune']:['ErrorAbsolute'])
+    if(mat.name==='ceramics'){
+     const n=Float32Array.from(normal,x=>x/127)
+     ;[ids,e]=simplifier.simplifyWithAttributes(ids,pos,3,n,4,[.36,.36,.36],null,target,lod[2],['ErrorAbsolute','Prune'])
+     ids=removePairs(ids,pos)
+    }else [ids,e]=simplifier.simplify(ids,pos,3,target,lod[2],['ErrorAbsolute'])
     err=Math.max(e,err)
    }
    // Compact only. Retain the exporter's ordering by component, which helps
@@ -135,7 +186,10 @@ function build(part){
      st[2*j+k]=u
     }
    }
-   if(overview&&mat.name==='ceramics')restoreUVs(ids,st)
+   if(overview&&mat.name==='ceramics'){
+    restoreUVs(ids,st)
+    orientProxy(ids,xyzw,ns)
+   }
    const attributes={POSITION:access(xyzw,8,'VEC3',5122,{min,max}),NORMAL:access(ns,4,'VEC3',5120,{normalized:true}),COLOR_0:access(cs,4,'VEC4',5121,{normalized:true})}
    if(uv)attributes.TEXCOORD_0=access(st,4,'VEC2',5122)
    const indices=count>=65535?access(ids,4,'SCALAR',5125):access(Uint16Array.from(ids),2,'SCALAR',5123)

@@ -6,6 +6,13 @@ const $=id=>document.getElementById(id),$$=q=>[...document.querySelectorAll(q)]
 const v=(x,y,z)=>new T.Vector3(x,y,z),deg=Math.PI/180
 const canvas=$('model'),body=document.body
 let renderer,camera,model,controls,scene,shadow,sun,sky,fill
+// Object-space mineral detail is shared by the two ceramic materials.
+const mineral=new T.DataTexture(Uint8Array.from(atob(CLAY_GRAIN),c=>c.charCodeAt(0)),128,128,T.RedFormat)
+mineral.wrapS=mineral.wrapT=T.RepeatWrapping
+mineral.magFilter=T.LinearFilter
+mineral.minFilter=T.LinearMipmapLinearFilter
+mineral.generateMipmaps=true
+mineral.needsUpdate=true
 const detailStatus={},pieces=[],layers={},cuts=[new T.Plane(v(0,0,-1),.65)]
 const names={base:'台基与月台',hall:'下层柱网',skirt:'下檐瓦作',mezzanine:'暗层与斜撑',gallery:'平座与勾栏',upper:'上层与铺作',roof:'屋架与歇山顶',statue:'十一面观音'}
 const modes={
@@ -210,10 +217,10 @@ function setLayer(){
  lastShadows=signature
 }
 // A fixed whole-building shadow map resolves only a few texels on a
-// round tile. Concentrate it on the eave in the two tile presets.
+// round tile. Concentrate it on the visible ornament in close-up views.
 let shadowView=''
 function focusSun(){
- const preset=['wadang','lowtiles','mask','rider','guardian'].includes(active)&&currentSpan()<2.5&&controls.target.distanceTo(v(...modes[active][4]))<1.6?active:''
+ const preset=['wadang','lowtiles','mask','rider','guardian','beasts','westbeasts','skirtbeasts','westskirt','ridge','pavilion'].includes(active)&&currentSpan()<6&&controls.target.distanceTo(v(...modes[active][4]))<1.6?active:''
  if(shadowView===preset)return
  shadowView=preset
  const cam=sun.shadow.camera,r=preset?3:24
@@ -315,7 +322,7 @@ const panels=[['upper',v(0,14.4,8.4),2.2],['hall',v(0,5.4,8.08),3.08],['hall',v(
 const corners=[],brackets=[]
 for(const sign of [-1,1]){
  for(const side of [-1,1]){
-  corners.push(['roof',v(sign*12.32,17.17,side*9.33),3.5],['skirt',v(sign*12.62,8.53,side*9.63),3])
+  corners.push(['roof',v(sign*12.32,17.17,side*9.33),3.5],['roof',v(sign*7.99,17.5,side*8.1),1.24],['skirt',v(sign*12.62,8.53,side*9.63),3])
  }
  for(const [layer,y,w,d] of [['upper',14.6,9.64,6.6],['hall',6,10.1,7.13]]){
   for(const x of [-1,-.65,-.23,.23,.65,1])brackets.push([layer,v(x*w,y,sign*(d+1)),2.6])
@@ -349,7 +356,8 @@ function updateDetail(){
  const nearBoards=timber&&inFrame(panels,14)
  const free=family==='front'||family==='all'
  body.classList.toggle('closeup',free&&span<19)
- const nearCorner=free&&inFrame(corners,9,.7)
+ const roofView=family==='top'&&(active==='top'||active==='gable'||Math.abs(q.z)>4)
+ const nearCorner=(free||roofView)&&inFrame(corners,10,.84)
  const nearJoint=free&&timber&&!nearCorner&&inFrame(brackets,9,.62)
  const enabled={
   statue:layers.statue.visible&&(family==='deity'||family==='section'||(close&&q.y<18&&Math.abs(q.x)<3.1&&Math.abs(q.z)<3)),
@@ -385,17 +393,38 @@ function mount(asset,detail){
    obj.userData.detail=!!detail
    obj.visible=!detail
    const props={map:obj.material.map,vertexColors:true,side:T.DoubleSide}
-   // Use relief only on demand. The same physical surface scale is retained
-   // as the camera comes closer and the light moves across the eave.
-   const pottery=detail&&obj.material.name==='ceramics'
-   const orig=pottery?new T.MeshPhongMaterial({...props,specular:0x242728,shininess:19,
-     bumpMap:props.map,bumpScale:.004}):new T.MeshLambertMaterial(props)
+   // The red channel is independent of the photograph. Height responds
+   // to moving light, green controls the surviving glaze and abraded clay.
+   const surface=obj.material.roughnessMap
+   const orig=surface?new T.MeshStandardMaterial({...props,metalness:0,roughness:1,
+     roughnessMap:surface,bumpMap:surface,bumpScale:obj.material.name==='crest'?.005:.00195})
+     :new T.MeshLambertMaterial(props)
    // Preserve detail on shaded inscription panels without altering the wood.
    if(['guanyin','juzu','pumen'].includes(obj.material.name)){
     orig.emissiveMap=orig.map;orig.emissive.setScalar(.19)
    }
    orig.userData.ambient={value:0}
    orig.onBeforeCompile=shader=>{
+    if(surface){
+     shader.uniforms.mineral={value:mineral}
+     shader.fragmentShader='uniform sampler2D mineral;\n'+shader.fragmentShader
+      .replace('#include <normal_fragment_maps>',`
+       // Blend the three projections continuously. Only local height and
+       // mineral relief perturb the normal, never the photographic dye.
+       vec3 objectN=inverseTransformDirection(normal,viewMatrix);
+       vec3 weights=objectN*objectN;
+       weights*=weights;
+       weights/=dot(weights,vec3(1.));
+       vec3 q=localPosition*7.5;
+       float pores=dot(weights,vec3(texture2D(mineral,q.yz).r,texture2D(mineral,q.zx).r,texture2D(mineral,q.xy).r))-.5;
+       diffuseColor.rgb*=1.+.68*pores;
+       roughnessFactor=clamp(roughnessFactor+.22*pores,.45,.98);
+       vec2 pixel=vec2(length(dFdx(localPosition)),length(dFdy(localPosition)));
+       float h=texture2D(bumpMap,vBumpMapUv).r*bumpScale+pores*.00044;
+       vec2 slope=vec2(dFdx(h),dFdy(h))/max(pixel,vec2(.0007));
+       normal=perturbNormalArb(-vViewPosition,normal,clamp(slope,vec2(-.24),vec2(.24)),faceDirection);
+      `)
+    }
     shader.uniforms.interior=orig.userData.ambient
     shader.vertexShader='varying vec3 localPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPosition=position/1280.;')
     shader.fragmentShader='varying vec3 localPosition; uniform float interior;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -410,6 +439,7 @@ function mount(asset,detail){
    if(orig.map){
     const decorated=['boards','ornaments'].includes(obj.userData.slot)||['wadang','joint','column','crest','tile'].includes(obj.material.name)
     orig.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),decorated?8:software?1:3)
+    if(surface)surface.anisotropy=Math.min(4,orig.map.anisotropy)
    }
    obj.castShadow=true;obj.receiveShadow=true
    obj.userData.layer=layer

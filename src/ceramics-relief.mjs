@@ -26,14 +26,36 @@ function dragon(n,x,y,z,wear){
  const back=z<.63&&y<.51
  if(back){
   const field=clamp((y-.074+.036*cos(11*z))*17)*clamp((.48-y)*19)
-  const u=z*18+1.62*y,v=y*16+1.22*sin(7*z)
+  const u=z*29+2.42*y+.085*wear,v=y*26+1.62*sin(7*z)+.072*wear
   const q=(u+.5*(floor(v)&1)+20)%1-.5
   const rim=v-floor(v)-.31-1.39*q*q
   const exposed=clamp(.53+.24*wear+.23*cos(19*z+5*y))
-  tone+=field*scales(u,v)
-  white+=band(rim-.135,.131)*field*exposed*(lower?.95:.69)
+  // The rider's boot cuts a smooth diagonal across the scaled flank.
+  const boot=disk(z,y,.439+.76*(y-.39),.384,.066,.115)*clamp((abs(.5-x)-.24)*16)
+  tone+=field*(scales(u,v)*(1-boot)-18*boot)
+  white+=band(rim-.135,.131)*field*(1-boot)*exposed*(lower?.76:.57)
   white+=clamp((wear-1.23)*2.6)*field*.44
   if(z<.23)tone+=line(y-.18-.54*z-.022*cos(37*z),.012)
+ }
+ // Two worn ridges roll out of the mouth and around the cheek. Trace
+ // the continuous lip before the individual bosses at the jaw hinge.
+ const cheek=z-.799,chin=y-(lower?.522:.558)
+ const side=clamp((abs(x-.5)-.076)*14)
+ if(z>.64&&z<.968&&y>.344&&y<.779){
+  const w=clamp((.968-z)*16)*side
+  const lip=cheek<0?hypot(cheek,chin)-.091:chin<-.069?-.087-chin:chin-.092-.79*cheek
+  tone+=w*(line(lip,.009)+line(lip-.024,.009)+line(lip-.037,.006))
+  if(cheek<.065)white=max(white,w*band(lip-.012,.011)*clamp(.84+.16*wear))
+ }
+ if(z>.55&&z<.792&&y>.38&&y<.74){
+  const w=clamp((z-.55)*18)*clamp((.792-z)*33)*clamp((y-.38)*14)*clamp((.74-y)*13)*side
+  const u=z-.72,v=y-(lower?.595:.634)
+  // Fine flutes are swept down the cheek beneath the brow.
+  const d=hypot(u,v)
+  const a=clamp((-u+.35*v)*31)*clamp((d-.043)*54)
+  const ribs=d+.016*sin(v*28)+wear*.002
+  for(let i=0;i<4;i++)tone+=w*a*line(ribs-.061-.02*i,.008)
+  white=max(white,w*a*band(ribs-.108,.009)*.48)
  }
  if(z>.52&&z<.76&&y>.27&&y<.68){
   // Three rows of curled bosses and the swept cords at the jaw.
@@ -45,7 +67,12 @@ function dragon(n,x,y,z,wear){
  }
  if(face){
   const u=z-.722,v=y-(lower?.59:.63)
-  tone+=ring(u,v,0,0,.041)+ring(u,v,0,0,.022)-disk(u,v,.002,.003,.014)*51
+  tone+=side*(ring(u,v,0,0,.046)+ring(u,v,0,0,.026)-disk(u,v,0,0,.022)*67+disk(u,v,-.008,.011,.007)*57)
+  if(z>.84){
+   const h=y-(lower?.799:.848)
+   tone+=ring(z,h,.912,0,.032,.008)-disk(z,h,.919,.003,.021,.014)*59
+   tone+=line(h+.044-.44*(z-.912),.008)
+  }
   if(u>.03){
    const t=v-.87*u
    tone+=line(t+.095,.01)+line(t+.121,.008)+line(t-.032,.006)
@@ -62,14 +89,31 @@ function dragon(n,x,y,z,wear){
   const crown=clamp((y-.891+.015*wear)*70)
   white=lower?clamp((y-shoulder)*40):max(crown,clamp((y-.71+wear*.04)*28)*clamp((.814-y)*28))
   if(z>.515&&y>.66)white*=clamp((.627-z)*23)
-  tone+=line(y-.911,.011)
-  if(y>.805)tone-=disk(z,y,.439,.867,.019,.012)*47
+  if(y>.79){
+   const t=abs(x-.5)
+   // Headband, the worn edge over the forehead and a recessed eye.
+   tone+=line(y-.908+.12*(z-.40),.009)+line(y-.93+.12*(z-.40),.006)
+   tone+=ring(z,y,.411,.866,.017,.006)*side
+   const eyeY=lower?.868:.875
+   tone-=disk(z,y,.484,eyeY,.015,.011)*58*clamp((t-.048)*36)
+   tone+=line(y-eyeY-.018+.23*(z-.47),.005)*clamp((z-.442)*35)
+   tone-=disk(z,y,.418+.27*(.856-y)+.004*wear,.852,.013,.035)*clamp((t-.127)*40)*57
+   if(z>.441){
+    const a=clamp((z-.441)*35)
+    tone+=a*(line(y-.862-.145*t,.008)-disk(t,y,.079,.84,.049,.013)*89)
+    tone+=a*line(y-.795+.15*t,.007)
+   }
+   tone+=curl(z,y,.35,.846,.023,.5)
+  }
   if(y>.54&&y<.725)tone+=line(y-.594-.25*abs(z-.36),.012)
  }
  if(lower){
   white=max(white,clamp((.154-z)*23)*clamp((y-.36+wear*.035)*27))
   white=max(white,clamp((.167-y+.025*wear)*17)*clamp((z-.479)*24))
-  white=max(white,disk(z,y,.372+.02*wear,.226,.065,.081)*clamp(1+wear))
+  white=max(white,disk(z,y,.466+.53*(y-.224)+.018*wear,.224,.041,.073)*clamp(.77+wear))
+  white=max(white,disk(z,y,.548+.022*wear,.197,.029,.054)*clamp(.68+wear))
+  white=max(white,disk(z,y,.559+.02*wear,.528,.044,.045)*clamp(.84+wear))
+  white=max(white,disk(z,y,.514+.021*wear,.709,.086,.042)*clamp(.92+.67*wear))
  }
  if(y<.25)tone-=5
  return [tone,white]
@@ -79,8 +123,9 @@ function guardian(x,y,z,wear){
  const u=abs(x-.5)
  if(y>.65){
   if(z>.50){
-   tone+=line(y-.815-.148*u,.007)
-   tone-=48*disk(u,y,.081,.799,.042,.011)
+   tone+=line(y-.819-.148*u,.01)
+   tone-=72*disk(u,y,.081,.799,.042,.013)
+   tone+=line(y-.718+.32*u,.012)*clamp((.15-u)*48)
    tone+=line(y-.749+.29*u,.009)*clamp((.16-u)*40)
   }
   tone+=line(y-.871-.023*cos(x*10),.009)

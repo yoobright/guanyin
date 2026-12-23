@@ -1,12 +1,8 @@
-// Bake the sculpted forms into the five texture projections before reduction.
+// Bake photographic colour and physical surface response on the final shell.
 // Run node src/ceramics-map.mjs [folder containing the full*.jpg originals].
 import fs from 'node:fs'
 import jpeg from 'jpeg-js'
-import * as T from 'three'
-import {figure} from './figures.mjs'
-import {dragon} from './dragon.mjs'
-import {mask} from './mask.mjs'
-import {charts,project,unproject,tile,width,padding} from './ceramics-layout.mjs'
+import {shape,tile,width} from './ceramics-layout.mjs'
 import {decorate} from './ceramics-relief.mjs'
 
 const folder=process.argv[2]||'scratch/sources'
@@ -108,86 +104,91 @@ for(const [id,w,h] of [[14,4032,3024],[8,5870,3602],[2,4000,3000],[10,4288,2848]
  if(id===14)grain=grainSource(sample)
 }
 
-// Software orthographic rasterizer. Keep the depth and original vertex
-// pigment of the first visible triangle, even for the backs and undersides.
-function raster(geo,k,w,h){
- const p=geo.attributes.position,c=geo.attributes.color,ids=geo.index.array
- const coords=[],depth=new Float32Array(w*h).fill(-2),tone=new Float32Array(w*h)
- geo.computeBoundingBox()
- const b=geo.boundingBox,span=b.getSize(new T.Vector3()),v=new T.Vector3()
- for(let i=0;i<p.count;i++){
-  v.fromBufferAttribute(p,i).sub(b.min).divide(span)
-  const [s,t,d]=project(k,v.x,v.y,v.z)
-  coords.push([padding+s*(w-2*padding-1),padding+t*(h-2*padding-1),d,c.getX(i)])
+// Microrelief is separate from photographic highlights. R = height for the
+// viewer, G = glTF roughness, B = zero metalness. One texel per 2×2 dye samples.
+const surface=Buffer.alloc(width*width,255)
+function bake(index,kind){
+ const {geo,field}=shape(kind,index===9),{position,normal,uv}=geo.attributes,ids=geo.index.array
+ const {geom,value,scale,offset,tones}=field
+ const lo=geom.boundingBox.min.toArray(),hi=geom.boundingBox.max.toArray()
+ const front=kind.startsWith('lead'),drake=kind==='dragon',head=kind==='mask'
+ const base=drake?82:head?109:front?86:77
+ const image=refs[index],alt=other[index]
+ const texels=new Uint8ClampedArray(tile*tile*5),covered=new Uint8Array(tile*tile)
+ const vertex=i=>{
+  const p=position.array.slice(i*3,i*3+3)
+  return [uv.getX(i)*tile-.5,uv.getY(i)*tile-.5,
+   ...p.map((a,k)=>(a-lo[k])/(hi[k]-lo[k])),...p.map((a,k)=>(a-offset[k])/scale[k]),
+   normal.getX(i),normal.getY(i),normal.getZ(i)]
  }
- for(let i=0;i<ids.length;i+=3){
-  const [x,y,z,l]=coords[ids[i]],[u,v,t,m]=coords[ids[i+1]],[a,b,d,r]=coords[ids[i+2]]
-  const det=(u-x)*(b-y)-(v-y)*(a-x)
-  if(Math.abs(det)<1e-7)continue
-  const lft=Math.ceil(Math.min(x,u,a)),right=Math.max(x,u,a),bottom=Math.max(y,v,b)
-  for(let j=Math.ceil(Math.min(y,v,b));j<=bottom;j++)for(let p=lft;p<=right;p++){
-   const s=((p-x)*(b-y)-(j-y)*(a-x))/det,q=((j-y)*(u-x)-(p-x)*(v-y))/det
-   if(s<0||q<0||s+q>1)continue
-   const val=z+s*(t-z)+q*(d-z),at=j*w+p
-   if(val<=depth[at])continue
-   depth[at]=val;tone[at]=l+s*(m-l)+q*(r-l)
-  }
- }
- const near=dilate(tone,w,h)
- // Paired samples cancel a planar slope and preserve the rim on a ridge.
- const offsets=[2,w*2,4+w*4,4-w*4,9,9*w]
- const relief=i=>{
-  let r=0
-  for(let j=0;j<offsets.length;j++){
-   const a=i-offsets[j],b=i+offsets[j]
-   const h=depth[i],l=tone[a]?depth[a]:h,z=tone[b]?depth[b]:h
-   r+=clamp((h-(l+z)*.5)*(j<2?92:j<4?41:21),-1,1)
-  }
-  return 6*r+clamp((tone[i]-.88)*76,-42,9)
- }
- return {depth,near,relief}
-}
-function bake(n,k,geo){
- const [left,top,w,h]=charts[k],{depth,near,relief}=raster(geo,k,w,h)
- const [kind]=plates[n],front=kind.startsWith('lead'),drake=kind==='dragon',head=kind==='mask'
- const base=drake?81:head?109:front?82:74
- const images=refs[n]
- const data=new Uint8ClampedArray(w*h*3)
- for(let i=0;i<w*h;i++){
-  if(near[i]!==i)continue
-  const u=(i%w-padding)/(w-2*padding-1),v=(Math.floor(i/w)-padding)/(h-2*padding-1)
-  const [x,y,z]=unproject(k,u,v,depth[i])
-  const axis=front?x:z
-  const [a1,c1]=images(axis,1-y)
-  const [a2,c2]=other[n]?.(axis,1-y)??[a1,c1]
-  const mix=k===(front?1:0)?.30:.62
-  const l=a1+mix*(a2-a1),c=c1+mix*(c2-c1)
-  const a=(z+.46*x)*201+n*19,b=(y+.53*x)*184-n*9
+ const vertices=Array.from({length:position.count},(_,i)=>vertex(i))
+ function paint(at,x,y,z,X,Y,Z,nx,ny,nz){
+  const len=1/Math.hypot(nx,ny,nz)
+  nx*=len;ny*=len;nz*=len
+  const axis=front?x:z,side=front?nz*nz:nx*nx
+  const [l0,c0]=image(axis,1-y)
+  const [l1,c1]=alt?.(axis,1-y)??[l0,c0]
+  const mix=.62-.35*side
+  const l=l0+mix*(l1-l0),c=c0+mix*(c1-c0)
+  // Sample the clay in local space. The same point on either bank of a UV
+  // seam sees the same photograph, mineral marks, relief and glaze colour.
+  const a=(z+.46*x)*201+index*19,b=(y+.53*x)*184-index*9
   const r=grain(.093*a,.073*b),s=grain(.125*b,.088*a)
-  const pore=grain(2*a+.21*b+r,b*2.14-s)+.64*grain(a-.48*b,1.2*b+2.4*a+r)
+  const pore=grain(1.41*a+.21*b+r,b*1.57-s)+.64*grain(a-.48*b,1.2*b+2.4*a+r)
   const stain=grain(a*.27+s,b*.31+r)+.65*grain(.27*b-.1*a,.28*a+r)
   const worn=grain(a*.109,b*.152)+stain*.51+pore*.23
-  const [detail,chalk]=decorate(kind,n,x,y,z,worn)
-  const highlights=clamp((worn-1.24)*.78)*clamp((y+.15)*1.8)
-  const warmth=clamp(c+stain*1.8+pore*.85-(head?1:7),-13,9)
-  const edge=relief(i)
-  const value=base+(k===(front?1:0)?.96:.68)*l+edge+detail+6*pore+6*stain+29*highlights
-  const shade=value*(1-chalk)+chalk*(199+edge*.63+7*pore+11*stain+detail*.58)
-  const at=i*3
-  const red=kind==='broken'?32:0
-  data[at]=shade+warmth+red
-  data[at+1]=shade+2
-  data[at+2]=shade-warmth*.75+(head?4:10)-red*.5
+  const [detail,white]=decorate(kind,index,x,y,z,worn)
+  const chalk=clamp(white)
+  const high=clamp((worn-1.24)*.78)*clamp((y+.15)*1.8)
+  // Integrate over a narrow band normal to the skin. Sculpted edges vary
+  // with light independently of stains and the white coat of the rider.
+  const sample=d=>value(X+d*nx,Y+d*ny,Z+d*nz)
+  const height=sample(0)+sample(1.8)+sample(-1.8)+sample(3.6)+sample(-3.6)-2.5
+  const pigment=value(X,Y,Z,tones)
+  const fissure=clamp(2*sample(0)-sample(-2)-sample(2),-.6,.6)
+  const edge=17*height+52*fissure-142*pigment
+  const warmth=clamp(c+stain*1.8+pore*.85-(head?2:5),-12,9)
+  const gray=base+(.66+.25*side)*l+edge+.97*detail+5*pore+6*stain+28*high
+  const shade=gray*(1-chalk)+chalk*(197+edge*.63+7*pore+10*stain+detail*.91)
+  const red=kind==='broken'?25:0
+  texels[at]=shade+warmth+red
+  texels[at+1]=shade+2
+  texels[at+2]=shade-warmth*.75+(head?4:8)-red*.5
+  texels[at+3]=128+height*53+detail*1.18+fissure*44+11*pore
+  texels[at+4]=162+chalk*45+stain*8+high*26+12*pore
  }
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const a=near[j*w+i]*3,b=4*(((n>>2)*tile+top+j)*width+(n%4)*tile+left+i)
-  const distance=Math.abs(i-near[j*w+i]%w)+Math.abs(j-Math.floor(near[j*w+i]/w))
-  const fade=clamp((distance-10)/14)
-  for(let c=0;c<3;c++)atlas[b+c]=Math.round((1-fade)*data[a+c]+fade*base)
+ for(let i=0;i<ids.length;i+=3){
+  const a=vertices[ids[i]],b=vertices[ids[i+1]],c=vertices[ids[i+2]]
+  const l=Math.ceil(Math.min(a[0],b[0],c[0])),r=Math.max(a[0],b[0],c[0])
+  const top=Math.ceil(Math.min(a[1],b[1],c[1])),bottom=Math.max(a[1],b[1],c[1])
+  const u=b[0]-a[0],v=b[1]-a[1],s=c[0]-a[0],t=c[1]-a[1],det=u*t-v*s
+  if(det<=0)throw Error('Fold in '+kind+' atlas')
+  for(let j=top;j<=bottom;j++)for(let k=l;k<=r;k++){
+   const f=((k-a[0])*t-(j-a[1])*s)/det,g=((j-a[1])*u-(k-a[0])*v)/det
+   if(f<0||g<0||f+g>1)continue
+   const at=j*tile+k
+   covered[at]=1
+   const m=i=>a[i]+(b[i]-a[i])*f+(c[i]-a[i])*g
+   paint(at*5,m(2),m(3),m(4),m(5),m(6),m(7),m(8),m(9),m(10))
+  }
+ }
+ const near=dilate(covered,tile,tile)
+ for(let y=0;y<tile;y++)for(let x=0;x<tile;x++){
+  const i=y*tile+x,j=near[i],a=j*5
+  const X=(index%4)*tile+x,Y=(index>>2)*tile+y,b=4*(Y*width+X)
+  const distance=Math.abs(x-j%tile)+Math.abs(y-Math.floor(j/tile))
+  const fade=clamp((distance-5)/8)
+  for(let c=0;c<3;c++)atlas[b+c]=Math.round((1-fade)*texels[a+c]+fade*base)
+  if(!(x%2||y%2)){
+   const h=Y*width+2*X
+   for(let k=0;k<2;k++){
+    const avg=(texels[a+3+k]+texels[near[i+1]*5+3+k]+texels[near[i+tile]*5+3+k]+texels[near[i+tile+1]*5+3+k])*.25
+    surface[h+k]=Math.round(avg+(k?170-avg:128-avg)*fade)
+   }
+   surface[h+2]=0
+  }
  }
 }
-for(const [n,[kind]] of plates.entries()){
- const piece=kind==='dragon'?dragon(n===9):kind==='mask'?mask():figure(kind)
- piece.traverse(m=>{if(m.isMesh)for(let k=0;k<charts.length;k++)bake(n,k,m.geometry)})
-}
-fs.writeFileSync('assets/field/ceramics.jpg',jpeg.encode({width,height:width,data:atlas},84).data)
+for(const [n,[kind]] of plates.entries())bake(n,kind)
+fs.writeFileSync('assets/field/ceramics.jpg',jpeg.encode({width,height:width,data:atlas},82).data)
+fs.writeFileSync('assets/field/ceramics-surface.jpg',jpeg.encode({width:width/2,height:width/2,data:surface},73).data)

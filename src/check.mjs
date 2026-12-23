@@ -1,9 +1,9 @@
 import fs from 'node:fs'
+import {Triangle,Vector3} from 'three'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import validator from 'gltf-validator'
 import {MeshoptDecoder} from 'meshoptimizer'
-import {charts,tile} from './ceramics-layout.mjs'
 import {jointRects,atlasSize} from './joint-uv.mjs'
 
 const ext='EXT_meshopt_compression'
@@ -23,7 +23,7 @@ function rectAt(list,x,y){
  assert(index>=0,'UV outside the material atlas')
  return index
 }
-function checkAtlas(name,indices,uv,scale){
+function checkAtlas(name,indices,uv,scale,overview=false){
  const cells=new Uint8Array(uv.length/2)
  for(let i=0;i<cells.length;i++){
   const u=uv[2*i]*scale,v=uv[2*i+1]*scale
@@ -32,7 +32,8 @@ function checkAtlas(name,indices,uv,scale){
   if(name==='wadang')cells[i]=Math.floor(3*u)
   if(name==='ceramics'){
    const piece=Math.floor(u*4)+4*Math.floor(v*4)
-   cells[i]=piece*charts.length+rectAt(charts,(u*4%1)*tile,(v*4%1)*tile)
+   assert(u>0&&v>0&&u<1&&v<1,'Ceramic UV outside atlas')
+   cells[i]=piece
   }
  }
  const cell=i=>cells[i/2]
@@ -41,6 +42,32 @@ function checkAtlas(name,indices,uv,scale){
   if(cell(a)!==cell(b)||cell(a)!==cell(c))throw Error(name+' triangle crosses photo boundary at '+i/3)
   const area=(uv[a]-uv[b])*(uv[c+1]-uv[b+1])-(uv[a+1]-uv[b+1])*(uv[c]-uv[b])
   if(!area)throw Error(name+' degenerate texture coordinates at '+i/3)
+  // The area above measures (a-b) × (c-b), so a CCW island is negative.
+  if(name==='ceramics'&&!overview&&area>0)throw Error('Folded ceramic UV at '+i/3)
+ }
+}
+
+// Smooth shading can invert around a very tight return even when all
+// indices and UVs are valid. Check face orientation after each export.
+function checkNormals(key,ids,xyz,stride,normals){
+ if(key.endsWith('/ceramics')){
+  const shared=new Map()
+  for(let i=0,j=0;i<xyz.length;i+=stride,j+=4){
+   const position=xyz.subarray(i,i+3).join(',')
+   const normal=normals.subarray(j,j+3).join(',')
+   if(shared.has(position))assert.equal(shared.get(position),normal,key+' normal split across a UV seam')
+   shared.set(position,normal)
+  }
+ }
+ const a=new Vector3(),b=new Vector3(),c=new Vector3(),n=new Vector3(),face=new Vector3()
+ for(let i=0;i<ids.length;i+=3){
+  a.fromArray(xyz,stride*ids[i])
+  b.fromArray(xyz,stride*ids[i+1])
+  c.fromArray(xyz,stride*ids[i+2])
+  Triangle.getNormal(a,b,c,face)
+  n.set(0,0,0)
+  for(let j=i;j<i+3;j++)n.add(a.fromArray(normals,4*ids[j]).normalize())
+  if(!(n.dot(face)>0))throw Error(key+' inward or collapsed face '+i/3)
  }
 }
 
@@ -65,16 +92,30 @@ async function read(file){
   const tex=material.pbrMetallicRoughness.baseColorTexture
   if(!tex){assert(!layers[name],key+' missing field texture');continue}
   assert(p.attributes.TEXCOORD_0!=null&&!(tex.texCoord??0),key+' missing UVs')
-  if(!file.endsWith('.gz')&&['ceramics','wadang','joint','hip'].includes(name)){
+  const fired=name==='ceramics'||name==='crest'
+  if(!file.endsWith('.gz')&&(fired||['wadang','joint','hip'].includes(name))){
    const array=(id,Type)=>{
     const bytes=data(gl.bufferViews[gl.accessors[id].bufferView])
     return new Type(bytes.buffer,bytes.byteOffset,bytes.length/Type.BYTES_PER_ELEMENT)
    }
    const indices=array(p.indices,gl.accessors[p.indices].componentType===5125?Uint32Array:Uint16Array)
-   checkAtlas(name,indices,array(p.attributes.TEXCOORD_0,Float32Array),1)
+   if(name!=='crest')checkAtlas(name,indices,array(p.attributes.TEXCOORD_0,Float32Array),1)
+   if(fired)checkNormals(key,indices,array(p.attributes.POSITION,Float32Array),3,array(p.attributes.NORMAL,Int8Array))
   }
   const image=gl.images[gl.textures[tex.index].source]
   assert.equal(image.name,name)
+  if(fired){
+   const map=material.pbrMetallicRoughness.metallicRoughnessTexture
+   if(file==='public/guanyin.glb.gz'&&name==='ceramics')assert(!map,'Overview should omit fine relief')
+   else{
+    assert(map,key+' missing ceramic relief')
+    assert.deepEqual(map.extensions,tex.extensions)
+    const surface=gl.images[gl.textures[map.index].source]
+    assert.equal(surface.name,name+'-surface')
+    assert.deepEqual(surface.extras.sources,image.extras.sources)
+    assert(data(gl.bufferViews[surface.bufferView]).equals(fs.readFileSync('assets/field/'+surface.name+'.jpg')))
+   }
+  }
   const pixels=data(gl.bufferViews[image.bufferView])
   if(layers[name]){
    assert.equal(image.mimeType,'image/jpeg')
@@ -95,7 +136,7 @@ const source=await read('独乐寺观音阁.glb')
 // Include the four rake riders in the ceramic budget.
 const count=key=>source.gl.accessors[source.primitives.get(key).indices].count/3
 const beasts=count('roof/ceramics')+count('skirt/ceramics')
-assert(beasts<60000,'Ceramic figures exceed budget')
+assert(beasts<52140,'Ceramic figures exceed budget')
 const crest=source.gl.accessors[source.primitives.get('roof/crest').attributes.POSITION]
 assert(Math.abs(crest.max[1]-22.95)<.12,'Finial height outside elevation tolerance')
 assert(Math.abs(crest.max[0]+crest.min[0])<.01,'Unbalanced ridge ends')
@@ -150,12 +191,14 @@ for(const part of ['guanyin',...Object.keys(details)]){
   if(['ceramics','wadang','joint','hip'].includes(name)){
    const tex=gl.materials[p.material].pbrMetallicRoughness.baseColorTexture
    const uv=new Int16Array(decoded[p.attributes.TEXCOORD_0].raw.buffer)
-   checkAtlas(name,values,uv,tex.extensions.KHR_texture_transform.scale[0])
+   checkAtlas(name,values,uv,tex.extensions.KHR_texture_transform.scale[0],overview)
   }
   assert.equal(pos.componentType,5122)
   assert.equal(pos.type,'VEC3')
   assert.equal(xyz.stride,8)
   const vertices=new Int16Array(xyz.raw.buffer),min=[Infinity,Infinity,Infinity],max=min.map(()=>-Infinity)
+  if(name==='crest'||name==='ceramics')
+   checkNormals(key,values,vertices,4,new Int8Array(decoded[p.attributes.NORMAL].raw.buffer))
   for(let j=0;j<pos.count;j++)for(let k=0;k<3;k++){
    const v=vertices[4*j+k]
    min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v)

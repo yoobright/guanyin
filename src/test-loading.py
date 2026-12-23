@@ -71,6 +71,8 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:3000/?corner#beasts')
     page.wait_for_selector('body[data-ready=true][data-ornaments=ready]')
     page.wait_for_function('uploads.some(([w,h])=>w===3072 && h===3072)')
+    page.wait_for_function('uploads.some(([w,h])=>w===1536 && h===1536)')
+    page.wait_for_function('uploads.some(([w,h])=>w===512 && h===384)')
     assert sorted(loads[start:])==['guanyin.glb.gz','ornaments.glb.gz'],loads
     assert not page.is_visible('#refining')
     page.click('[data-mode=joint]')

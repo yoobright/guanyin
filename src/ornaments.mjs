@@ -1,87 +1,24 @@
 import * as T from 'three'
-import {figure} from './figures.mjs'
-import {dragon} from './dragon.mjs'
-import {mask} from './mask.mjs'
-import {uvFor} from './ceramics-layout.mjs'
-import {MeshoptSimplifier} from 'meshoptimizer'
-await MeshoptSimplifier.ready
+import {shape} from './ceramics-layout.mjs'
 const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide})
 clay.userData.tex='ceramics'
 const cache=new Map()
 
-// Reduce before splitting texture charts. Existing sculpted normals and dark
-// details are attributes of the collapse cost. Pin feet, crest and extremities.
-function reduce(geo,kind,box){
- const {position:p,normal:n,color:c}=geo.attributes
- const attr=new Float32Array(4*p.count),lock=new Uint8Array(p.count)
- for(let i=0;i<p.count;i++){
-  const face=(kind.startsWith('lead')||kind.startsWith('animal'))&&p.getY(i)>.66
-  const weight=c.getX(i)<.58?3.5:face?1.85:kind==='dragon'&&p.getY(i)>.48?1.55:1
-  for(let k=0;k<3;k++){
-   const v=p.getComponent(i,k)
-   if(v===box.min.getComponent(k)||v===box.max.getComponent(k))lock[i]=1
-   attr[4*i+k]=n.getComponent(i,k)*weight
-  }
-  attr[4*i+3]=c.getX(i)
- }
- const mask=kind==='mask',w=mask?.0037:.00738
- const error=mask?.009:kind==='dragon'?.017:kind.startsWith('lead')?.019:.022
- const target=3*Math.floor(geo.index.count*(mask?.105:.168)/3)
- const [ids]=MeshoptSimplifier.simplifyWithAttributes(
-  Uint32Array.from(geo.index.array),p.array,3,attr,4,[w,w,w,w*2.7],lock,target,error,['ErrorAbsolute'])
- return ids
-}
-
-// Assign a face as a whole to a projection. Lock the same UV on both
-// sides of each edge until the tangent plane changes projection.
-function unwrap(source,kind,plate,box,dims){
- const ids=reduce(source,kind,box)
- const {position:p,normal:n,color:c}=source.attributes
- const positions=[],normals=[],colors=[],indices=[],uv=[]
- const remap=new Int32Array(5*p.count).fill(-1)
- const v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3()
- function vertex(i,chart){
-  const id=chart*p.count+i
-  if(remap[id]>=0)return remap[id]
-  const j=positions.length/3
-  remap[id]=j
-  v.fromBufferAttribute(p,i)
-  positions.push(v.x,v.y,v.z)
-  normals.push(n.getX(i),n.getY(i),n.getZ(i))
-  const x=(v.x-box.min.x)/dims.x,y=(v.y-box.min.y)/dims.y,z=(v.z-box.min.z)/dims.z
-  const shade=Math.pow(c.getX(i),1.48)
-  colors.push(shade,shade,shade)
-  uv.push(...uvFor(plate,chart,x,y,z))
-  return j
- }
- for(let i=0;i<ids.length;i+=3){
-  a.fromBufferAttribute(p,ids[i])
-  b.fromBufferAttribute(p,ids[i+1]).sub(a)
-  d.fromBufferAttribute(p,ids[i+2]).sub(a)
-  b.cross(d)
-  const x=Math.abs(b.x),y=Math.abs(b.y),z=Math.abs(b.z)
-  const chart=x>.83*Math.max(y,z)?0:z>y?(b.z>0?1:2):(b.y>0?3:4)
-  for(let k=0;k<3;k++)indices.push(vertex(ids[i+k],chart))
- }
- const geo=new T.BufferGeometry()
- for(const [name,values,count] of [['position',positions,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])
-  geo.setAttribute(name,new T.Float32BufferAttribute(values,count))
- geo.setIndex(indices)
- geo.userData.fixed=true
- return geo
-}
 function piece(kind,index,high){
  const key=[kind,index,kind==='dragon'&&high].join('/')
  if(!cache.has(key)){
-  const mesh=kind==='dragon'?dragon(high):kind==='mask'?mask():figure(kind)
+  const {geo}=shape(kind,high)
+  const mapped=geo.clone(),uv=mapped.attributes.uv
+  for(let i=0;i<uv.count;i++)
+   uv.setXY(i,((index%4)+uv.getX(i))/4,((index>>2)+uv.getY(i))/4)
+  mapped.userData.fixed=true
+  const mesh=new T.Mesh(mapped,clay)
   const box=new T.Box3().setFromObject(mesh),dims=box.getSize(new T.Vector3())
-  mesh.traverse(o=>{
-   if(!o.isMesh)return
-   o.geometry=unwrap(o.geometry,kind,index,box,dims)
-   o.material=clay
-  })
-  mesh.position.set(-(box.min.x+box.max.x)*.5,-box.min.y,-(box.min.z+box.max.z)*.5)
-  const group=new T.Group();group.add(mesh)
+  // Keep a parent for the local shear applied to each placed figure.
+  const carrier=new T.Group()
+  carrier.add(mesh)
+  carrier.position.set(-(box.min.x+box.max.x)*.5,-box.min.y,-(box.min.z+box.max.z)*.5)
+  const group=new T.Group();group.add(carrier)
   cache.set(key,{group,dims})
  }
  const {group,dims}=cache.get(key)
@@ -150,7 +87,7 @@ export function ornaments(side,hp,high,face){
   place('animal2',3,.925,.266,1.14)
   if(east)place('broken',6,1.25,.142,1.05)
   else place('animal3',4,1.25,.278,1.04)
-  place('dragon',east?8:15,1.717,.66,1.125)
+  place('dragon',east?8:15,1.694,.66,1.105)
  }
  place('mask',7,-.125,.41,1,-.474)
 }

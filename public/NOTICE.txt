@@ -10,7 +10,8 @@ https://www.toutiao.com/article/7209775390179607040
 ceramics.jpg 取自 Patrick20242023、ScareCriterion12、EditQ 和 Hat600 的南面及斜侧照片。Hat600 的原作按 CC BY-SA 3.0 授权，组合改编后的贴图按 CC BY-SA 4.0 发布。
 hip.jpg 取自 ScareCriterion12 的照片。crest.jpg 取自 ScareCriterion12 与 Patrick20242023 的南面照片。tile.jpg 取自 Xin 与 Patrick20242023 的照片。三张改编贴图均按 CC BY-SA 4.0 发布。
 鸱吻与脊心按实拍轮廓分区投影，正脊花板经透视及亮度校正。瓦垄提取八条纹理并补入搭接缝。正脊背面与遮挡处按可见一面推拟。
-角兽以实拍侧影取色，按侧、前、后、顶、底分区。陶面纹理结合模型起伏、磨损和补绘纹样，背腹与遮挡处为推拟。垂脊灰缝和花饰按照片取样重建。
+角兽以多角度实拍取色，按连续曲面展开贴图。陶坯的起伏和釉色分别处理。鳞片、甲衣及背腹遮挡处依近照推拟。垂脊灰缝和花饰按照片取样重建。
+ceramics-surface.jpg、crest-surface.jpg 与各自的颜色贴图采用相同的摄影来源，按 CC BY-SA 4.0 发布。红通道记录相对起伏，绿通道记录粗糙度。陶面细粒取自 crest.jpg 的灰浆局部。
 column.jpg 取自 Patrick20242023 和 ScareCriterion12 的两张南面原照，按 CC BY-SA 4.0 发布。
 柱身取四条旧漆样本，减弱受光差异，错位拼接并补入程序木纹与细裂。剥蚀位置为展示性推拟。
 joint.jpg 取自 Patrick20242023 的上檐近照、ScareCriterion12 的下檐照片和 EditQ 的内槽照片。组合改编后的贴图按 CC BY-SA 4.0 发布。

@@ -2,18 +2,21 @@
 // The chīwěn profile follows the west end of Liang's fig. 53. Station
 // coordinates are registered to the west-end crop of the 2020 south face.
 import * as T from 'three'
+import {fire,stations} from './earthen.mjs'
 const finish=new T.MeshStandardMaterial({vertexColors:true})
 finish.userData.tex='crest'
 const {sin,cos,PI}=Math
 function sculpture(parent,project){
- const pos=[],rgb=[],uv=[],indices=[]
+ const pos=[],rgb=[],indices=[]
  function add(x,y,z,t){
-  pos.push(x,y,z);rgb.push(t,t,t);uv.push(...project(x,y,z))
+  pos.push(x,y,z);rgb.push(t,t,t)
   return pos.length/3-1
  }
  // Sweep an elliptical section in the plane of the curl, varying the
  // thickness normal to the gable. The two cheeks have independent relief.
  function band(rows,n=9,tone=1){
+  rows=stations(rows.map(([x,y,r,d=r,z=0,l=1])=>[x,y,r,d,z,l]),5,2)
+  n=Math.max(16,n*2)
   let prev
   for(let j=0;j<rows.length;j++){
    const [x,y,r,d=r,z=0,l=1]=rows[j],a=rows[Math.max(0,j-1)],b=rows[Math.min(rows.length-1,j+1)]
@@ -34,11 +37,16 @@ function sculpture(parent,project){
    prev=ring
   }
  }
- function finishMesh(){
+ function finishMesh(full=false){
   const geo=new T.BufferGeometry()
-  for(const [key,arr,d] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,d))
-  geo.setIndex(indices);geo.computeVertexNormals();geo.userData.fixed=true
-  const o=new T.Mesh(geo,finish)
+  for(const [key,arr,d] of [['position',pos,3],['color',rgb,3]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,d))
+  geo.setIndex(indices)
+  const {geom}=fire(geo,full?{resolution:196,target:2570,passes:7}:{resolution:112,target:576})
+  const points=geom.attributes.position,uv=[]
+  for(let i=0;i<points.count;i++)uv.push(...project(points.getX(i),points.getY(i),points.getZ(i)))
+  geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geom.userData.fixed=true
+  const o=new T.Mesh(geom,finish)
   parent.add(o)
   return o
  }
@@ -46,13 +54,18 @@ function sculpture(parent,project){
 }
 export function dragonEnd(g,s,a,y){
  const east=s===1
- const {band,finishMesh}=sculpture(g,(x,y,z)=>[
-  ((east?384:0)+2*(x-27)+.095*z)/1024,(2*(y-74)+.124*z)/768])
+ // Match the foreshortened jaw and the eye in the elevated projection.
+ const {band,finishMesh}=sculpture(g,(x,y,z)=>{
+  const lip=Math.exp(-(((y-213)/24)**2))
+  const u=2*(x-27)+.065*z+35*lip*Math.exp(-(((x-125)/38)**2))
+  const v=2*(y-74)+.055*z+34*lip*Math.min(1,Math.max(0,(x-86)/33))
+  return [((east?384:0)+u)/1024,v/768]
+ })
  // Dark mask below, long curved back, and a tight outward scroll.
- band([[105,314,36,31],[104,288,42,34],[107,252,46,37],[108,221,49,36],
-  [112,198,42,32],[128,177,32,27],[139,155,25,24],[144,133,20,22],
+ band([[105,314,36,31],[104,288,42,34],[107,252,46,37],[105,221,44,36],
+  [108,198,39,32],[124,177,28,27],[139,155,23,24],[145,133,21,22],
   [140,118,19,21],[130,111,16,19],[117,111,15,16],[109,117,13,14],
-  [109,126,9,11],[117,131,6,8],[122,127,3,4]],16)
+  [109,125,10,11],[114,130,7,8],[118,130,4,6],[120,129,2,3]],16)
  // Dorsal crest and sword handle.
  band([[48,243,5,16],[61,218,9,25],[89,199,8,22],[108,182,6,19],[121,161,3,12]],10,.87)
  band([[83,209,5,5],[71,185,4,4],[64,173,4,4],[63,169,7,7],[61,164,4,4]],8,.35)
@@ -60,12 +73,12 @@ export function dragonEnd(g,s,a,y){
  // The lower jaw and lips turn over the ridge cap. No exposed flat
  // billboard or rectangular cutout closes the mouth.
  band([[79,235,15,27],[115,231,26,38],[150,221,17,39],[179,212,15,34],[193,212,11,28],[200,206,4,16]],12,1.08)
- band([[91,290,13,35],[122,292,12,43],[149,288,9,36],[166,280,4,32]],10,.77)
+ band([[91,290,13,35],[121,290,11,43],[146,284,8,36],[159,276,5,32],[163,269,3,30]],10,.77)
  for(const side of [-1,1]){
   const strip=(rows,t=1,n=8)=>band(rows.map(([x,y,r,z,d=r])=>[x,y,r,d,z*side]),n,t)
   strip([[82,213,6,26],[116,221,12,36],[152,219,9,39],[177,204,10,33],[188,204,5,26]],1.08)
   strip([[99,249,7,37],[119,246,7,41],[142,235,5,39],[156,233,3,36]],.48)
-  strip([[104,268,3,37],[117,278,5,42],[133,282,5,41],[159,281,3,35]],1.25)
+  strip([[104,268,3,37],[117,278,5,42],[133,282,5,41],[153,278,3,35],[161,270,2,30]],1.25)
   strip([[71,216,3,22],[99,205,7,31],[118,197,11,34],[139,205,8,29],[151,216,3,28]],1.14)
   strip([[115,210,4,42],[125,207,11,41],[135,211,5,39]],.55,10)
   strip([[121,208,2,52],[125,207,5,52],[128,207,3,52]],.14)
@@ -77,7 +90,7 @@ export function dragonEnd(g,s,a,y){
   strip([[148,155,2,21],[149,135,4,19],[142,119,3,19],[129,111,1,16]],1.17)
   for(let j=0;j<4;j++)strip([[92+j*8,202-9*j,3,24],[103+j*8,206-9*j,5,29-j*2],[113+j*8,204-9*j,2,31-j*2]],.91)
  }
- const o=finishMesh()
+ const o=finishMesh(true)
  // Width and height are independent of the depth of the neck.
  o.name=east?'东正吻':'西正吻'
  o.scale.set(.0084,-.0086,-.0087)

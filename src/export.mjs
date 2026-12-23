@@ -23,7 +23,7 @@ function access(a,n,t,normalized=false,range={}){
 const field=Object.keys(sources)
 let tex={}
 for(let name of ['timber','wall','stone','statue',...field]){
- let baseColorTexture
+ let baseColorTexture,metallicRoughnessTexture
  if(name!=='statue'){
   const file=fs.readFileSync((field.includes(name)?'assets/field/':'assets/maps/')+name+'.jpg')
   const extras=sources[name]&&{adaptation:'Cropped and mapped to architectural geometry. Projection, local exposure adjustment and merging where applicable.',sources:sources[name].map(n=>credits[n])}
@@ -32,7 +32,7 @@ for(let name of ['timber','wall','stone','statue',...field]){
    extras.study=name==='guanyin'?'https://www.sohu.com/a/776603808_356430':'https://www.toutiao.com/article/7209775390179607040'
   }
   if(name==='ceramics'){
-   extras.adaptation='Profile photographs, reconstructed moulded relief, mineral wear and five projections per piece.'
+   extras.adaptation='Photographic pigment sampled on a continuous clay shell, with moulded relief and mineral wear.'
    extras.study='https://commons.wikimedia.org/wiki/File:NLC404-01J000317-23024_中國營造學社彙刊_1932年3卷2期.pdf?page=110'
   }
   if(name==='joint')extras.adaptation='Rectified photographs of upper, lower and interior bracket faces. Fine grain from timber below the inner plaque and flaking paint from the doorway rail above.'
@@ -40,8 +40,14 @@ for(let name of ['timber','wall','stone','statue',...field]){
   if(name==='tile')extras.adaptation='Eight rectified segments of roof tiles with reconstructed overlaps.'
   let source=scene.images.push({name,bufferView:view(file),mimeType:'image/jpeg',extras})-1
   baseColorTexture={index:scene.textures.push({source})-1}
+  if(name==='ceramics'||name==='crest'){
+   const key=name+'-surface'
+   const info={sources:extras.sources,adaptation:'R: local relief, G: ceramic roughness, B: nonmetal. Baked separately from diffuse colour.'}
+   const ref=scene.images.push({name:key,bufferView:view(fs.readFileSync('assets/field/'+key+'.jpg')),mimeType:'image/jpeg',extras:info})-1
+   metallicRoughnessTexture={index:scene.textures.push({source:ref})-1}
+  }
  }
- tex[name]=scene.materials.push({name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture,metallicFactor:0,roughnessFactor:.86}})-1
+ tex[name]=scene.materials.push({name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture,metallicRoughnessTexture,metallicFactor:0,roughnessFactor:metallicRoughnessTexture?1:.86}})-1
 }
 let nv=0,ni=0
 root.updateMatrixWorld(true)
@@ -139,7 +145,7 @@ for(let layer of root.children){
   for(let j=a;j<b;j++){
    let base=(j-a)*4
    let factor=ao[j]/255
-   if(g.name==='ceramics')factor=.12+factor*.88
+   if(g.name==='ceramics')factor=.32+factor*.68
    else if(g.name==='joint'||g.name==='column')factor=.28+factor*.72
    else if(field.includes(g.name))factor=.67+factor*.33
    if(g.name==='statue')factor=.42+factor*.58

@@ -54,7 +54,7 @@ assert.equal(figures.length,52+riders.length)
 const triangles=pieces=>pieces.reduce((sum,o)=>sum+o.geometry.index.count/3,0)
 const rakes=figures.filter(o=>riders.some(r=>r.getObjectById(o.id)))
 const cornerCount=triangles(figures)-triangles(rakes)
-assert(cornerCount<50000,'檐角兽件超出面数预算')
+assert(cornerCount<47148,'檐角兽件超出面数预算')
 const struts=props.filter(o=>point(o).y>8).map(o=>new T.Box3().setFromObject(o,true))
 const tri=new T.Triangle()
 for(const fig of figures){

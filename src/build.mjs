@@ -1,6 +1,17 @@
 import {build} from 'esbuild'
 import fs from 'node:fs'
-await build({entryPoints:['src/view.js'],bundle:true,format:'iife',minify:true,outfile:'public/view.js',legalComments:'inline',target:'es2021'})
+import jpeg from 'jpeg-js'
+// High-pass sample of the mortar patch in the ridge atlas. Mirror it to
+// obtain a repeating microtexture with no separate request from the page.
+const fired=jpeg.decode(fs.readFileSync('assets/field/crest.jpg'),{useTArray:true})
+const grain=Buffer.alloc(128*128)
+const yAt=(x,y)=>fired.data[(y*fired.width+x)*4+1]
+for(let j=0;j<128;j++)for(let i=0;i<128;i++){
+ const x=800+Math.min(i,127-i),y=45+Math.min(j,127-j)
+ const mean=(yAt(x-2,y)+yAt(x+2,y)+yAt(x,y-2)+yAt(x,y+2))*.25
+ grain[j*128+i]=Math.min(255,Math.max(0,128+(yAt(x,y)-mean)*3.3))
+}
+await build({define:{CLAY_GRAIN:JSON.stringify(grain.toString('base64'))},entryPoints:['src/view.js'],bundle:true,format:'iife',minify:true,outfile:'public/view.js',legalComments:'inline',target:'es2021'})
 const icons={
  plus:'M12 5v14M5 12h14',minus:'M5 12h14',
  spin:'M7 8C4 8 2 10 2 12c0 3 4.5 5.5 10 5.5S22 15 22 12 17.5 6.5 12 6.5M14.5 3.5l-3 3 3 3',

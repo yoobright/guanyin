@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stations} from './earthen.mjs'
 
 // Front finial and the crouching animals on the four corner ridges.  Positive
 // Z points down the ridge. Silhouette and surviving areas follow the southern
@@ -17,6 +18,8 @@ export function figure(type){
   // A row gives the axis point, followed by one or two section radii and an
   // optional pigment factor. The frame follows bends in the carved contours.
   function carve(rows,n=8,tone=.86,vertical=false){
+    rows=stations(rows.map(([x,y,z,r,d=r,c=1])=>[x,y,z,r,d,c]),2)
+    n=Math.max(n,14)
     const path=rows.map(row=>new T.Vector3(...row.slice(0,3)))
     let across=axes[0].clone(),prev
     for(let j=0;j<rows.length;j++){
@@ -153,7 +156,7 @@ export function figure(type){
       carve([[.09*s,h+.065,c-.013,.042],[.103*s,h+.003,c-.036,.046],
         [.114*s,h-.076,c-.062,.04],[.105*s,h-.113,c-.086,.03]],8,.73)
       egg(.092*s,h-.023,c+.034,.028,.042,.026,.88,7,4)
-      carve([[.009*s,h+.018,c+.121,.011],[.045*s,h+.026,c+.111,.018],
+      carve([[.009*s,h+.018,c+.127,.016],[.045*s,h+.034,c+.123,.022],
         [.092*s,h+.017,c+.077,.009]],6,.99)
       egg(.045*s,h+.002,c+.113,.025,.009,.01,.43,6,4)
     }
@@ -165,11 +168,17 @@ export function figure(type){
     }
     egg(0,h-.102,c+.088,.045,.042,.029,.67,8,4)
     carve([[0,h+.032,c+.114,.011],[0,h-.011,c+.126,.018],
-      [0,h-.034,c+.136,.028],[0,h-.046,c+.121,.023]],7,.96)
+      [0,h-.027,c+.148,.029],[0,h-.046,c+.121,.023]],7,.96)
     egg(0,h-.064,c+.129,.039,.009,.008,.46,8,4)
     if(low){
-      upright([[0,.835,c,.116,.119],[0,.862,c,.159,.164],[0,.892,c,.147,.143],
-        [0,.911,c,.114,.108],[0,.954,c,.061,.071],[0,.968,c,.037,.043],
+      for(const s of [-1,1]){
+        carve([[s*.033,.906,c-.019,.036],[s*.104,.916,c-.029,.04],
+               [s*.118,.939,c-.026,.022],[s*.116,.957,c-.024,.006]],8,.69)
+        carve([[s*.139,.862,c-.061,.035],[s*.149,.781,c-.046,.033],
+               [s*.135,.724,c-.081,.017]],8,.74)
+      }
+      upright([[0,.835,c,.116,.119],[0,.855,c,.173,.169],[0,.882,c,.161,.155],
+        [0,.90,c,.112,.114],[0,.954,c,.061,.071],[0,.968,c,.037,.043],
         [0,.995,c,.02,.025],[0,1,c,0,0]],12,.83)
     } else {
       upright([[0,.844,c-.033,.113,.123],[0,.891,c-.031,.138,.145],
